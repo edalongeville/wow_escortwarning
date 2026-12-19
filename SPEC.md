@@ -1,0 +1,35 @@
+# EscortWarning: specification
+
+A World of Warcraft: Forever addon (Interface 16001) that warns before the player accepts an escort quest, where the NPC sets off as soon as the quest is accepted and the quest fails if they die. It is distributed through the MyForeverJourney companion, not CurseForge.
+
+Status markers: *(v0.1.0)* is implemented, *(later)* is agreed but not built yet.
+
+## Detection
+
+The game has no API that says a quest is an escort. When a quest's text opens (`QUEST_DETAIL`), it is treated as an escort, in this order of priority *(v0.1.0)*:
+
+1. **The player's choice**, by quest ID: `/escort mark` / `/escort unmark` on the open quest. An unmarked quest is never an escort, whatever its text.
+2. **Learned titles**: when a group member starts an escort, the game sends `QUEST_ACCEPT_CONFIRM` (only escorts send it); its quest title is saved, account-wide.
+3. **Its words**: the title or the objectives contain `escort` (escort, Escortez, escorter…), `accompan` (accompany) or `accompagn` (Accompagnez, accompagner), case ignored. The quest description is not read: it mentions escorts too often.
+
+## Warning
+
+- **Banner** *(v0.1.0)*: a dark red box right above the quest window, as wide as it: alert icon, "Escort quest: <title>" (*Quête d'escorte*), one line saying the NPC sets off on accept and the quest fails if they die, then the group's readiness. A raid warning sound plays when it appears. It hides when the quest window closes (`QUEST_FINISHED`) or the quest is accepted.
+- **Group readiness** *(v0.1.0)*, refreshed every second while the banner shows: only the members with a problem are listed: offline, dead, too far (`UnitInRange`, else follow distance ~28 yd), below 50 % health, below 50 % mana (mana users only). Otherwise "Whole group ready." (green) or "You are alone.". In a raid, only the player is checked.
+- **Confirmation** *(v0.1.0)*: while an escort's text is open, the first click on Accept does not accept: a popup asks "Start the escort now?" with the readiness. *Start* (*Lancer*) accepts with the button's own click; *Not yet* (*Pas encore*) or Escape leaves the quest window open. `/escort confirm` turns the confirmation off and on (account-wide); off, only the banner shows.
+- **Group member starts an escort** *(v0.1.0)*: raid warning text in the middle of the screen, sound and a chat line: "<name> started the escort <title>: accept the game's popup to join."
+
+## Commands
+
+`/escort` (or `/escortwarning`): `mark`, `unmark`, `confirm`, `test` (banner + popup, nothing is accepted); anything else prints the help *(v0.1.0)*.
+
+## Not covered
+
+- Escorts that start by talking to the NPC after the quest is accepted ("I'm ready"): the gossip window is not watched *(later, if needed)*.
+- Addons that replace the quest window (Immersion-style) bypass the Accept button guard.
+
+## Implementation notes
+
+- `Locales.lua`: English and French strings. `Util.lua`: `ns.Try`, `ns.Print`.
+- `Detect.lua`, `Readiness.lua` (`Summarize`): logic without the game API, tested in `spec/`.
+- `Warning.lua`: banner, popup, group alert. `Core.lua`: events, saved settings (`EscortWarningDB`), Accept button guard, `/escort`.

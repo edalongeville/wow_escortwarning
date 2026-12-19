@@ -1,0 +1,129 @@
+-- What the player sees: a red banner on top of the quest window, the "start the escort now?"
+-- confirmation, and the alert when a group member starts an escort.
+local _, ns = ...
+local L = ns.L
+local Try = ns.Try
+
+local Warning = {}
+ns.Warning = Warning
+
+local REFRESH = 1 -- seconds between two readiness updates while the banner is shown
+local POPUP = "ESCORTWARNING_CONFIRM"
+
+local banner
+
+local function createBanner()
+  local f = CreateFrame("Frame", "EscortWarningBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(340, 90)
+  f:SetFrameStrata("HIGH")
+  if f.SetBackdrop then
+    f:SetBackdrop({
+      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = true, tileSize = 16, edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    f:SetBackdropColor(0.35, 0, 0, 0.92)
+    f:SetBackdropBorderColor(1, 0.2, 0.1)
+  end
+
+  f.icon = f:CreateTexture(nil, "ARTWORK")
+  f.icon:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
+  f.icon:SetSize(32, 32)
+  f.icon:SetPoint("TOPLEFT", 10, -10)
+
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  f.title:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, 0)
+  f.title:SetPoint("RIGHT", -10, 0)
+  f.title:SetJustifyH("LEFT")
+  f.title:SetTextColor(1, 0.3, 0.2)
+
+  f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+  f.text:SetPoint("RIGHT", -10, 0)
+  f.text:SetJustifyH("LEFT")
+
+  f.group = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.group:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -6)
+  f.group:SetPoint("RIGHT", -10, 0)
+  f.group:SetJustifyH("LEFT")
+
+  f.elapsed = 0
+  f:SetScript("OnUpdate", function(self, dt)
+    self.elapsed = self.elapsed + (dt or 0)
+    if self.elapsed >= REFRESH then
+      self.elapsed = 0
+      Warning.RefreshGroup()
+    end
+  end)
+  f:Hide()
+  return f
+end
+
+local function groupText()
+  local lines, ready = ns.Readiness.Summarize(ns.Readiness.Collect())
+  local color = ready and "|cff40ff40" or "|cffffd200"
+  return color .. table.concat(lines, "\n") .. "|r"
+end
+
+function Warning.RefreshGroup()
+  if not banner or not banner:IsShown() then return end
+  banner.group:SetText(groupText())
+  local h = 34 + (Try(banner.text.GetStringHeight, banner.text) or 24)
+    + (Try(banner.group.GetStringHeight, banner.group) or 12)
+  banner:SetHeight(math.max(70, h))
+end
+
+function Warning.ShowBanner(title)
+  banner = banner or createBanner()
+  banner:ClearAllPoints()
+  local quest = _G.QuestFrame
+  if quest then
+    -- above the quest window, as wide as it (QUEST_DETAIL may come before the game shows it)
+    banner:SetPoint("BOTTOMLEFT", quest, "TOPLEFT", 0, 2)
+    banner:SetPoint("BOTTOMRIGHT", quest, "TOPRIGHT", 0, 2)
+  else
+    banner:SetPoint("TOP", UIParent, "TOP", 0, -120)
+  end
+  banner.title:SetText(L.BANNER_TITLE .. (title and (" : " .. title) or ""))
+  banner.text:SetText(L.BANNER_TEXT)
+  banner:Show()
+  banner.elapsed = 0
+  Warning.RefreshGroup()
+  Try(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
+end
+
+function Warning.HideBanner()
+  if banner then banner:Hide() end
+  Try(StaticPopup_Hide, POPUP)
+end
+
+function Warning.BannerShown()
+  return banner ~= nil and banner:IsShown()
+end
+
+-- onAccept runs when the player clicks Start.
+function Warning.Confirm(title, onAccept)
+  StaticPopupDialogs[POPUP] = {
+    text = "%s",
+    button1 = L.START,
+    button2 = L.NOT_YET,
+    OnAccept = onAccept,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    showAlert = true,
+    preferredIndex = 3,
+  }
+  local text = L.CONFIRM:format("|cffffd200" .. (title or "?") .. "|r", groupText())
+  StaticPopup_Show(POPUP, text)
+end
+
+-- A group member started an escort (QUEST_ACCEPT_CONFIRM): the game shows its own popup to join,
+-- this makes it hard to miss.
+function Warning.PartyStarted(who, title)
+  local msg = L.PARTY_STARTED:format(who or "?", title or "?")
+  Try(RaidNotice_AddMessage, _G.RaidWarningFrame, msg, _G.ChatTypeInfo and _G.ChatTypeInfo.RAID_WARNING)
+  Try(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
+  ns.Print(msg)
+end

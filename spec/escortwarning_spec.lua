@@ -1,0 +1,162 @@
+-- Tests for EscortWarning (run from the repo root: busted --lua=lua5.1 spec).
+local H = dofile("spec/helpers.lua")
+
+describe("detection", function()
+  local D, db
+  before_each(function()
+    D = H.load().Detect
+    db = { marked = {}, learned = {} }
+  end)
+
+  it("recognises English and French escort wording", function()
+    assert.is_true(D.TextLooksLikeEscort("Rescue OOX-17/TN!", "Escort OOX-17/TN to safety."))
+    assert.is_true(D.TextLooksLikeEscort("Le chemin de la liberté", "Escortez Kinelory en lieu sûr."))
+    assert.is_true(D.TextLooksLikeEscort(nil, "Accompagnez le prisonnier jusqu'à la sortie."))
+    assert.is_false(D.TextLooksLikeEscort("Les loups de la forêt", "Tuez 10 loups."))
+    assert.is_false(D.TextLooksLikeEscort(nil, nil))
+  end)
+
+  it("lets the player's choice override the text, both ways", function()
+    db.marked[100] = true
+    assert.are.same({ true, "marked" }, { D.IsEscort(db, 100, "Tuer des loups", "Tuez 10 loups.") })
+    db.marked[200] = false
+    assert.are.same({ false, "unmarked" }, { D.IsEscort(db, 200, "Escorte", "Escortez le marchand.") })
+  end)
+
+  it("uses titles learned from a group member's escort", function()
+    D.Learn(db, "Une évasion")
+    assert.are.same({ true, "learned" }, { D.IsEscort(db, 300, "Une évasion", "Aidez-le.") })
+    D.Learn(db, "")
+    assert.is_nil(db.learned[""])
+  end)
+end)
+
+describe("group readiness", function()
+  local R
+  before_each(function() R = H.load().Readiness end)
+
+  it("says when you are alone and ready", function()
+    local lines, ready = R.Summarize({ { name = "Garzak", isPlayer = true, health = 1 } })
+    assert.is_true(ready)
+    assert.are.same({ "You are alone." }, lines)
+  end)
+
+  it("lists only the members with a problem", function()
+    local lines, ready = R.Summarize({
+      { name = "Garzak", isPlayer = true, health = 1, mana = 0.3 },
+      { name = "Laure", health = 1, far = true },
+      { name = "Bob", dead = true, far = true, health = 0 },
+      { name = "Zed", offline = true },
+      { name = "Ok", health = 0.9, mana = 0.9 },
+    })
+    assert.is_false(ready)
+    assert.are.same({ "You : 30% mana", "Laure : too far", "Bob : dead", "Zed : offline" }, lines)
+  end)
+
+  it("reads the party from the game", function()
+    local m = H.load({ units = {
+      player = { name = "Garzak", hp = 40, hpMax = 100 },
+      party1 = { name = "Laure", inRange = false, powerType = 0, mana = 10, manaMax = 100 },
+    } }).Readiness.Collect()
+    assert.are.equal(2, #m)
+    assert.are.equal(0.4, m[1].health)
+    assert.is_true(m[2].far)
+    assert.are.equal(0.1, m[2].mana)
+  end)
+end)
+
+describe("quest window", function()
+  local ESCORT = { id = 1, title = "Le chemin de la liberté", objectives = "Escortez Kinelory." }
+
+  it("shows the banner and asks before accepting an escort", function()
+    local ns = H.load({ quest = ESCORT })
+    H.fire("QUEST_DETAIL")
+    assert.is_true(ns.Warning.BannerShown())
+    assert.are.equal(1, #H.sounds)
+
+    H.clickAccept()
+    assert.are.equal(0, H.accepted)
+    assert.are.equal(1, #H.popups)
+    assert.truthy(H.popups[1].text:find("Le chemin de la liberté", 1, true))
+
+    H.popups[1].dialog.OnAccept()
+    assert.are.equal(1, H.accepted)
+    assert.is_false(ns.Warning.BannerShown())
+  end)
+
+  it("accepts any other quest straight away", function()
+    local ns = H.load({ quest = { id = 2, title = "Les loups", objectives = "Tuez 10 loups." } })
+    H.fire("QUEST_DETAIL")
+    assert.is_false(ns.Warning.BannerShown())
+    H.clickAccept()
+    assert.are.equal(1, H.accepted)
+    assert.are.equal(0, #H.popups)
+  end)
+
+  it("only shows the banner when the confirmation is off", function()
+    local ns = H.load({ quest = ESCORT })
+    H.slash("confirm")
+    assert.is_false(EscortWarningDB.confirm)
+    H.fire("QUEST_DETAIL")
+    assert.is_true(ns.Warning.BannerShown())
+    H.clickAccept()
+    assert.are.equal(1, H.accepted)
+  end)
+
+  it("hides the banner when the quest window closes", function()
+    local ns = H.load({ quest = ESCORT })
+    H.fire("QUEST_DETAIL")
+    H.fire("QUEST_FINISHED")
+    assert.is_false(ns.Warning.BannerShown())
+    H.clickAccept()
+    assert.are.equal(1, H.accepted)
+  end)
+
+  it("marks and unmarks the open quest", function()
+    local ns = H.load({ quest = { id = 3, title = "Une évasion", objectives = "Aidez-le à fuir." } })
+    H.fire("QUEST_DETAIL")
+    assert.is_false(ns.Warning.BannerShown())
+    H.slash("mark")
+    assert.is_true(EscortWarningDB.marked[3])
+    assert.is_true(ns.Warning.BannerShown())
+    H.slash("unmark")
+    assert.is_false(EscortWarningDB.marked[3])
+    assert.is_false(ns.Warning.BannerShown())
+  end)
+
+  it("says so when mark is used without an open quest", function()
+    H.load()
+    H.slash("mark")
+    assert.truthy(H.printed[#H.printed]:find("Open a quest", 1, true))
+  end)
+end)
+
+describe("group member starts an escort", function()
+  it("alerts and learns the title", function()
+    local ns = H.load({ quest = { id = 9, title = "Une évasion", objectives = "Aidez-le." } })
+    H.fire("QUEST_ACCEPT_CONFIRM", "Laure", "Une évasion")
+    assert.are.equal(1, #H.notices)
+    assert.truthy(H.notices[1]:find("Laure", 1, true))
+    assert.is_true(EscortWarningDB.learned["Une évasion"])
+    H.fire("QUEST_DETAIL")
+    assert.is_true(ns.Warning.BannerShown())
+  end)
+end)
+
+describe("French client", function()
+  it("uses the French strings", function()
+    local ns = H.load({ locale = "frFR" })
+    assert.are.equal("Quête d'escorte", ns.L.BANNER_TITLE)
+  end)
+end)
+
+describe("/escort test", function()
+  it("shows the warning without accepting anything", function()
+    local ns = H.load()
+    H.slash("test")
+    assert.is_true(ns.Warning.BannerShown())
+    assert.are.equal(1, #H.popups)
+    H.popups[1].dialog.OnAccept()
+    assert.are.equal(0, H.accepted)
+  end)
+end)
