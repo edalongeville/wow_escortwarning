@@ -15,7 +15,7 @@ globals = {
 -- WoW API used (read only).
 read_globals = {
   "AcceptQuest", "BackdropTemplateMixin", "CheckInteractDistance", "CreateFrame", "GetLocale",
-  "GetObjectiveText", "GetQuestID", "GetTitleText", "IsInRaid", "PlaySound", "RaidNotice_AddMessage",
+  "GetObjectiveText", "issecretvalue", "GetQuestID", "GetTitleText", "IsInRaid", "PlaySound", "RaidNotice_AddMessage",
   "SOUNDKIT", "StaticPopup_Hide", "StaticPopup_Show", "UIParent", "UnitExists", "UnitHealth",
   "UnitHealthMax", "UnitInRange", "UnitIsConnected", "UnitIsDeadOrGhost", "UnitName", "UnitPower",
   "UnitPowerMax", "UnitPowerType",

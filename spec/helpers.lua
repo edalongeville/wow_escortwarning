@@ -92,6 +92,14 @@ function M.load(opts)
     return inRange, true
   end
   _G.CheckInteractDistance = function() return true end
+  -- opts.secret: values the client hides from addons, like Forever does for health and power
+  M.SECRET = {}
+  _G.issecretvalue = function(v) return v == M.SECRET end
+  if opts.secret then
+    _G.UnitHealth = function() return M.SECRET end
+    _G.UnitPower = function() return M.SECRET end
+    _G.UnitInRange = function() return M.SECRET, M.SECRET end
+  end
 
   local ns = {}
   local toc = io.open("EscortWarning/EscortWarning.toc"):read("*a")

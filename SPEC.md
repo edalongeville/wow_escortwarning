@@ -15,7 +15,7 @@ The game has no API that says a quest is an escort. When a quest's text opens (`
 ## Warning
 
 - **Banner** *(v0.1.0)*: a dark red box right above the quest window, as wide as it: alert icon, "Escort quest: <title>" (*Quête d'escorte*), one line saying the NPC sets off on accept and the quest fails if they die, then the group's readiness. A raid warning sound plays when it appears. It hides when the quest window closes (`QUEST_FINISHED`) or the quest is accepted.
-- **Group readiness** *(v0.1.0)*, refreshed every second while the banner shows: only the members with a problem are listed: offline, dead, too far (`UnitInRange`, else follow distance ~28 yd), below 50 % health, below 50 % mana (mana users only). Otherwise "Whole group ready." (green) or "You are alone.". In a raid, only the player is checked.
+- **Group readiness** *(v0.1.0)*, refreshed every second while the banner shows: only the members with a problem are listed: offline, dead, too far (`UnitInRange`, else follow distance ~28 yd), below 50 % health, below 50 % mana (mana users only). Otherwise "Whole group ready." (green) or "You are alone.". In a raid, only the player is checked. Forever hides some unit data from addons as "secret values" (health and power at least): a secret or missing value is not checked, rather than guessed, so those lines can be missing *(v0.1.1; 0.1.0 raised a Lua error every second on them)*. Range falls back to the follow distance when `UnitInRange` is secret.
 - **Confirmation** *(v0.1.0)*: while an escort's text is open, the first click on Accept does not accept: a popup asks "Start the escort now?" with the readiness. *Start* (*Lancer*) accepts with the button's own click; *Not yet* (*Pas encore*) or Escape leaves the quest window open. `/escort confirm` turns the confirmation off and on (account-wide); off, only the banner shows.
 - **Group member starts an escort** *(v0.1.0)*: raid warning text in the middle of the screen, sound and a chat line: "<name> started the escort <title>: accept the game's popup to join."
 
@@ -30,6 +30,6 @@ The game has no API that says a quest is an escort. When a quest's text opens (`
 
 ## Implementation notes
 
-- `Locales.lua`: English and French strings. `Util.lua`: `ns.Try`, `ns.Print`.
+- `Locales.lua`: English and French strings. `Util.lua`: `ns.Try`, `ns.Plain` / `ns.Read` (secret values become nil), `ns.Print`.
 - `Detect.lua`, `Readiness.lua` (`Summarize`): logic without the game API, tested in `spec/`.
 - `Warning.lua`: banner, popup, group alert. `Core.lua`: events, saved settings (`EscortWarningDB`), Accept button guard, `/escort`.

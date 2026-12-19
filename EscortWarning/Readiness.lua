@@ -39,29 +39,32 @@ function Readiness.Summarize(members)
   return lines, ready
 end
 
-local Try = ns.Try
+local Read = ns.Read
 
+-- nil when either value is unknown (missing API, secret value) or the maximum is 0
 local function ratio(cur, max)
-  if not cur or not max or max <= 0 then return nil end
-  return cur / max
+  if type(cur) ~= "number" or type(max) ~= "number" or max <= 0 then return nil end
+  local ok, r = pcall(function() return cur / max end)
+  return ok and r or nil
 end
 
+-- Every value is read through Read(): a secret or missing one is simply not checked.
 local function readUnit(unit, isPlayer)
-  local m = { isPlayer = isPlayer, name = Try(UnitName, unit) or unit }
-  m.offline = not isPlayer and Try(UnitIsConnected, unit) == false
-  m.dead = Try(UnitIsDeadOrGhost, unit) and true or false
-  m.health = ratio(Try(UnitHealth, unit), Try(UnitHealthMax, unit))
+  local m = { isPlayer = isPlayer, name = Read(UnitName, unit) or unit }
+  m.offline = not isPlayer and Read(UnitIsConnected, unit) == false
+  m.dead = Read(UnitIsDeadOrGhost, unit) == true
+  m.health = ratio(Read(UnitHealth, unit), Read(UnitHealthMax, unit))
   -- mana only for mana users (power type 0)
-  if Try(UnitPowerType, unit) == 0 then
-    m.mana = ratio(Try(UnitPower, unit, 0), Try(UnitPowerMax, unit, 0))
+  if Read(UnitPowerType, unit) == 0 then
+    m.mana = ratio(Read(UnitPower, unit, 0), Read(UnitPowerMax, unit, 0))
   end
   if not isPlayer and not m.offline then
-    local inRange, checked = Try(UnitInRange, unit)
-    if checked then
-      m.far = not inRange
+    local inRange, checked = Read(UnitInRange, unit)
+    if checked == true and inRange ~= nil then
+      m.far = inRange == false
     else
       -- 4 = follow distance, about 28 yards
-      m.far = Try(CheckInteractDistance, unit, 4) == false
+      m.far = Read(CheckInteractDistance, unit, 4) == false
     end
   end
   return m
@@ -69,10 +72,10 @@ end
 
 function Readiness.Collect()
   local members = { readUnit("player", true) }
-  if not Try(IsInRaid) then
+  if Read(IsInRaid) ~= true then
     for i = 1, 4 do
       local unit = "party" .. i
-      if Try(UnitExists, unit) then members[#members + 1] = readUnit(unit, false) end
+      if Read(UnitExists, unit) == true then members[#members + 1] = readUnit(unit, false) end
     end
   end
   return members

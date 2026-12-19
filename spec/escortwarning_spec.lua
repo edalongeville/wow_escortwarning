@@ -65,6 +65,29 @@ describe("group readiness", function()
   end)
 end)
 
+describe("secret values", function()
+  it("skips health, mana and range when the client keeps them secret", function()
+    local ns = H.load({ secret = true, units = {
+      player = { name = "Garzak", powerType = 0 },
+      party1 = { name = "Laure", powerType = 0 },
+    } })
+    local m = ns.Readiness.Collect()
+    assert.is_nil(m[1].health)
+    assert.is_nil(m[1].mana)
+    assert.is_false(m[2].far) -- falls back to the follow distance
+    local lines, ready = ns.Readiness.Summarize(m)
+    assert.is_true(ready)
+    assert.are.same({ "Whole group ready." }, lines)
+  end)
+
+  it("shows the banner without errors", function()
+    local ns = H.load({ secret = true, quest = { id = 1, title = "T", objectives = "Escortez X." } })
+    H.fire("QUEST_DETAIL")
+    assert.is_true(ns.Warning.BannerShown())
+    ns.Warning.RefreshGroup()
+  end)
+end)
+
 describe("quest window", function()
   local ESCORT = { id = 1, title = "Le chemin de la liberté", objectives = "Escortez Kinelory." }
 
