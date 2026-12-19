@@ -35,7 +35,6 @@ function FrameMethods.SetPoint(self, ...) self._points[#self._points + 1] = { ..
 function FrameMethods.ClearAllPoints(self) self._points = {} end
 function FrameMethods.SetText(self, t) self._text = t end
 function FrameMethods.GetText(self) return self._text end
-function FrameMethods.GetStringHeight() return 12 end
 function FrameMethods.CreateTexture(self) return newFrame("Texture", nil, self) end
 function FrameMethods.CreateFontString(self) return newFrame("FontString", nil, self) end
 

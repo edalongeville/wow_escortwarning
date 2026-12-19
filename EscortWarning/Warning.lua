@@ -8,13 +8,16 @@ local Warning = {}
 ns.Warning = Warning
 
 local REFRESH = 1 -- seconds between two readiness updates while the banner is shown
+-- Fixed sizes: Forever protects the quest window, and measuring text in a frame tied to it (or
+-- anchoring to it at all) is a blocked action. The banner stands alone, sized by line count.
+local WIDTH, BASE_HEIGHT, LINE_HEIGHT = 380, 84, 13
 local POPUP = "ESCORTWARNING_CONFIRM"
 
 local banner
 
 local function createBanner()
   local f = CreateFrame("Frame", "EscortWarningBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(340, 90)
+  f:SetSize(WIDTH, BASE_HEIGHT + LINE_HEIGHT)
   f:SetFrameStrata("HIGH")
   if f.SetBackdrop then
     f:SetBackdrop({
@@ -63,28 +66,21 @@ end
 local function groupText()
   local lines, ready = ns.Readiness.Summarize(ns.Readiness.Collect())
   local color = ready and "|cff40ff40" or "|cffffd200"
-  return color .. table.concat(lines, "\n") .. "|r"
+  return color .. table.concat(lines, "\n") .. "|r", #lines
 end
 
 function Warning.RefreshGroup()
   if not banner or not banner:IsShown() then return end
-  banner.group:SetText(groupText())
-  local h = 34 + (Try(banner.text.GetStringHeight, banner.text) or 24)
-    + (Try(banner.group.GetStringHeight, banner.group) or 12)
-  banner:SetHeight(math.max(70, h))
+  local text, count = groupText()
+  banner.group:SetText(text)
+  banner:SetHeight(BASE_HEIGHT + LINE_HEIGHT * count)
 end
 
 function Warning.ShowBanner(title)
   banner = banner or createBanner()
   banner:ClearAllPoints()
-  local quest = _G.QuestFrame
-  if quest then
-    -- above the quest window, as wide as it (QUEST_DETAIL may come before the game shows it)
-    banner:SetPoint("BOTTOMLEFT", quest, "TOPLEFT", 0, 2)
-    banner:SetPoint("BOTTOMRIGHT", quest, "TOPRIGHT", 0, 2)
-  else
-    banner:SetPoint("TOP", UIParent, "TOP", 0, -120)
-  end
+  -- top centre of the screen, under the raid warnings; never anchored to the quest window
+  banner:SetPoint("TOP", UIParent, "TOP", 0, -110)
   banner.title:SetText(L.BANNER_TITLE .. (title and (" : " .. title) or ""))
   banner.text:SetText(L.BANNER_TEXT)
   banner:Show()
