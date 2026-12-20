@@ -168,44 +168,11 @@ describe("portrait", function()
 end)
 
 describe("look", function()
-  it("copies the bag window's outline layout and background, like ForeverBags", function()
-    local ns = H.load()
-    local applied
-    _G.NineSliceUtil = { ApplyLayoutByName = function(_, name) applied = name end }
-    _G.ContainerFrame1 = H.newFrame("Frame")
-    _G.ContainerFrame1.NineSlice = { layoutType = "BagLayout" }
-    _G.ContainerFrame1.Bg = H.newFrame("Texture")
-    _G.ContainerFrame1.Bg._texture = "bag-bg"
-    _G.ContainerFrame1.Bg.GetObjectType = function() return "Texture" end
-    _G.ContainerFrame1.Bg.GetTexture = function(self) return self._texture end
-    local f = H.newFrame("Frame")
-    f.NineSlice = {}
-    f.Bg = H.newFrame("Texture")
-    local look = ns.Warning.CopyDefaultLook(f)
-    assert.are.equal("BagLayout", applied)
-    assert.are.same({ layout = "BagLayout", background = "Bg" }, look)
-    assert.are.equal("bag-bg", f.Bg._texture)
-    _G.NineSliceUtil, _G.ContainerFrame1 = nil, nil
-  end)
-
   it("never makes the banner shorter than the portrait corner needs", function()
     H.load()
     H.slash("test")
-    assert.is_true(_G.EscortWarningBanner._h >= 120)
+    assert.is_true(_G.EscortWarningBanner._h >= 176)
     assert.truthy(H.printed[#H.printed]:find("v?", 1, true))
-  end)
-end)
-
-describe("portrait above the outline", function()
-  it("raises the portrait one level above the outline", function()
-    local ns = H.load()
-    local f = H.newFrame("Frame")
-    f.NineSlice = H.newFrame("Frame")
-    f.NineSlice:SetFrameLevel(8)
-    f.PortraitContainer = H.newFrame("Frame")
-    f.PortraitContainer:SetFrameLevel(3)
-    ns.Warning.RaisePortrait(f)
-    assert.are.equal(9, f.PortraitContainer._level)
   end)
 end)
 

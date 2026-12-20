@@ -117,8 +117,7 @@ local commands = {
     state.current, state.confirmed = { title = L.TEST_TITLE, escort = true, test = true }, false
     ns.Warning.ShowBanner(L.TEST_TITLE)
     local look = ns.Warning.Look()
-    ns.Print(("v%s, %s, layout %s, background %s"):format(version, tostring(look.template),
-      tostring(look.layout), tostring(look.background)))
+    ns.Print(("v%s, %s"):format(version, tostring(look.template)))
     -- no quest window to close in a test: either answer ends it
     local done = function()
       state.current = nil

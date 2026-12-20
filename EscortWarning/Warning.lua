@@ -11,9 +11,11 @@ local REFRESH = 1 -- seconds between two readiness updates while the banner is s
 -- Fixed sizes: Forever protects the quest window, and measuring text in a frame tied to it (or
 -- anchoring to it at all) is a blocked action. The banner stands alone, sized by line count.
 local WIDTH, BASE_HEIGHT, LINE_HEIGHT = 400, 72, 13
--- The template's portrait corner is tall: below this the left border and bottom corner overlap it.
--- ForeverBags' window, which looks right on Forever, is never under 160 px.
-local MIN_HEIGHT = 120
+-- The template's outline corners are tall (measured on Forever with /escort look): top left (the
+-- portrait ring) 95 px from 16 above the top, bottom left 100 px from 8 below the bottom, so they
+-- need 79 + 92 = 171 px. Shorter, the bottom left corner is drawn over the ring and the left edge
+-- vanishes (v0.1.9-0.1.11 were 120 px).
+local MIN_HEIGHT = 176
 local POPUP = "ESCORTWARNING_CONFIRM"
 local ALERT = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
 local TITLE_COLOR = "|cffff4a30"
@@ -59,63 +61,15 @@ function Warning.DressPortrait(f)
   f.sign, f.signLayer = sign, layer
 end
 
--- With the bag window's outline, the portrait (and its ring) ended up under the outline: the left
--- border crossed the circle. The portrait goes above the outline (v0.1.11).
-function Warning.RaisePortrait(f)
-  local pc, ns9 = f.PortraitContainer, f.NineSlice
-  if type(pc) ~= "table" or type(ns9) ~= "table" or not pc.SetFrameLevel or not ns9.GetFrameLevel then return end
-  local outline = Try(ns9.GetFrameLevel, ns9)
-  if outline then Try(pc.SetFrameLevel, pc, outline + 1) end
-end
-
--- Copies a texture's image and colour (atlas or file).
-local function copyTexture(from, to)
-  if type(from) ~= "table" or type(to) ~= "table" or not from.GetObjectType then return false end
-  local atlas = from.GetAtlas and from:GetAtlas()
-  if atlas and to.SetAtlas then
-    to:SetAtlas(atlas)
-  elseif from.GetTexture and from:GetTexture() then
-    to:SetTexture(from:GetTexture())
-  else
-    return false
-  end
-  if from.GetVertexColor then to:SetVertexColor(from:GetVertexColor()) end
-  if from.GetAlpha then to:SetAlpha(from:GetAlpha()) end
-  return true
-end
-
--- As ForeverBags does (v0.1.9): the template's own outline does not match Forever's windows, so
--- the outline layout (NineSlice) and background (Bg) of the game's bag window are copied onto it.
-function Warning.CopyDefaultLook(f)
-  local look = {}
-  local src = _G.ContainerFrameCombinedBags or _G.ContainerFrame1
-  if type(src) ~= "table" then return look end
-  local layout = type(src.NineSlice) == "table" and src.NineSlice.layoutType
-  if layout and type(f.NineSlice) == "table" and NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
-    if Try(function() NineSliceUtil.ApplyLayoutByName(f.NineSlice, layout) return true end) then
-      look.layout = layout
-    end
-  end
-  for _, key in ipairs({ "Bg", "Background" }) do
-    if copyTexture(src[key], f.Bg) then
-      look.background = key
-      break
-    end
-  end
-  return look
-end
-
--- Look: the game's portrait frame (PortraitFrameTemplate) dressed like the bag window, exactly as
--- ForeverBags does on Forever: its border, title bar and close button, the warning sign in the
--- round portrait. Falls back to a plain dark red box with the sign at the top left.
+-- Look: the game's portrait frame (PortraitFrameTemplate), as ForeverBags' window: its border,
+-- title bar and close button, the warning sign in the round portrait. Falls back to a plain dark
+-- red box with the sign at the top left.
 local function newFrame()
   local ok, f = pcall(CreateFrame, "Frame", "EscortWarningBanner", UIParent, "PortraitFrameTemplate")
   if ok and f then
     if type(f.Bg) == "table" and f.Bg.SetAlpha then f.Bg:SetAlpha(0.9) end
-    f.look = Warning.CopyDefaultLook(f)
-    Warning.RaisePortrait(f)
     Warning.DressPortrait(f)
-    f.look.template = "PortraitFrameTemplate"
+    f.look = { template = "PortraitFrameTemplate" }
     return f, 62, -30
   end
   f = CreateFrame("Frame", "EscortWarningBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
