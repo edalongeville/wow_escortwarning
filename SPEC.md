@@ -37,6 +37,7 @@ A page in the game's Settings panel (Options → AddOns → EscortWarning), also
 - **EscortWarning <version>** at the top.
 - **Ask for confirmation after clicking Accept on an escort quest** (*Demander confirmation…*): a checkbox, on by default (`confirm`).
 - **Escort quest detection** (*Détection des quêtes d'escorte*), with a short explanation, then one line per language: **Français**, **Anglais**, each with its words in a text box, separated by commas, and a **Par défaut** button.
+  - A box is filled again each time it shows, with the cursor at the start (filled while the page was hidden, it showed empty: v0.2.0).
   - A list is saved when the box loses focus or on Enter; Escape puts back the saved words. Words are lower-cased (É included), trimmed, without empties or repeats.
   - An empty list, the default words or the Default button save nothing: the language follows its defaults (`words[language]` nil).
 

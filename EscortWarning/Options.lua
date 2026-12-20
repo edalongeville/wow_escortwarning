@@ -65,7 +65,7 @@ local function build()
   y = y - 20
   local hint = label(L.OPT_DETECTION_HINT, 16, "GameFontDisableSmall")
   hint:SetWidth(560)
-  y = y - 36
+  y = y - 48 -- the explanation takes three lines
 
   for _, language in ipairs(Detect.LANGUAGES) do
     label(L["LANG_" .. language], 16)
@@ -73,7 +73,13 @@ local function build()
     box:SetPoint("TOPLEFT", panel, "TOPLEFT", 110, y + 5)
     box:SetSize(360, 20)
     box:SetAutoFocus(false)
-    local function show() box:SetText(Detect.FormatWords(Detect.Words(db().words, language))) end
+    -- the text is set again each time the box shows, with the cursor at its start: filled while
+    -- the page was hidden, the box showed empty (its text scrolled out of view) (v0.2.1)
+    local function show()
+      box:SetText(Detect.FormatWords(Detect.Words(db().words, language)))
+      Try(box.SetCursorPosition, box, 0)
+    end
+    box:SetScript("OnShow", show)
     local function save()
       Options.SetWords(language, box:GetText())
       show() -- as saved: cleaned up, or the defaults back for an empty box

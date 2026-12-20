@@ -211,6 +211,12 @@ describe("options page", function()
     local fr, en = panel._boxes[1], panel._boxes[2]
     assert.are.equal("escort, accompagn, protég", fr._text)
     assert.are.equal("escort, accompan, protect", en._text)
+    assert.are.equal(0, fr._cursor)
+    -- filled again, cursor at the start, each time the box shows
+    fr._text, fr._cursor = "", nil
+    fr._scripts.OnShow(fr)
+    assert.are.equal("escort, accompagn, protég", fr._text)
+    assert.are.equal(0, fr._cursor)
     fr._text = "escort, Délivr"
     fr._scripts.OnEditFocusLost(fr)
     assert.are.same({ "escort", "délivr" }, EscortWarningDB.words.frFR)

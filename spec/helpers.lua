@@ -55,6 +55,7 @@ function FrameMethods.SetWidth(self, w) self._w = w end
 function FrameMethods.SetChecked(self, v) self._checked = v and true or false end
 function FrameMethods.GetChecked(self) return self._checked end
 function FrameMethods.SetAutoFocus() end
+function FrameMethods.SetCursorPosition(self, p) self._cursor = p end
 function FrameMethods.ClearFocus(self) if self._scripts.OnEditFocusLost then self._scripts.OnEditFocusLost(self) end end
 function FrameMethods.HookScript(self, n, fn) self._hooks = self._hooks or {}; self._hooks[n] = fn end
 function FrameMethods.CreateTexture(self) return newFrame("Texture", nil, self) end
