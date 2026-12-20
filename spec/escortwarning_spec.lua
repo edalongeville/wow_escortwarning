@@ -5,7 +5,7 @@ describe("detection", function()
   local D, db
   before_each(function()
     D = H.load().Detect
-    db = { marked = {}, learned = {} }
+    db = { marked = {} }
   end)
 
   it("recognises English and French escort wording", function()
@@ -21,13 +21,6 @@ describe("detection", function()
     assert.are.same({ true, "marked" }, { D.IsEscort(db, 100, "Tuer des loups", "Tuez 10 loups.") })
     db.marked[200] = false
     assert.are.same({ false, "unmarked" }, { D.IsEscort(db, 200, "Escorte", "Escortez le marchand.") })
-  end)
-
-  it("uses titles learned from a group member's escort", function()
-    D.Learn(db, "Une évasion")
-    assert.are.same({ true, "learned" }, { D.IsEscort(db, 300, "Une évasion", "Aidez-le.") })
-    D.Learn(db, "")
-    assert.is_nil(db.learned[""])
   end)
 end)
 
@@ -155,14 +148,15 @@ describe("quest window", function()
 end)
 
 describe("group member starts an escort", function()
-  it("alerts and learns the title", function()
-    local ns = H.load({ quest = { id = 9, title = "Une évasion", objectives = "Aidez-le." } })
+  it("alerts without learning anything", function()
+    local ns = H.load({ quest = { id = 9, title = "Une évasion", objectives = "Aidez-le." },
+      db = { learned = { ["Une évasion"] = true } } })
+    assert.is_nil(EscortWarningDB.learned) -- old saved data dropped
     H.fire("QUEST_ACCEPT_CONFIRM", "Laure", "Une évasion")
     assert.are.equal(1, #H.notices)
     assert.truthy(H.notices[1]:find("Laure", 1, true))
-    assert.is_true(EscortWarningDB.learned["Une évasion"])
     H.fire("QUEST_DETAIL")
-    assert.is_true(ns.Warning.BannerShown())
+    assert.is_false(ns.Warning.BannerShown())
   end)
 end)
 

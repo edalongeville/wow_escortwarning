@@ -7,7 +7,7 @@ A World of Warcraft: Forever addon that warns you before you accept an escort qu
 - When a group member starts an escort, a raid-warning style alert so you don't miss the game's "join" popup.
 - English and French.
 
-Escorts are recognised from their title and objectives, from escorts your group members started, and from your own choice: `/escort mark` or `/escort unmark` on the open quest.
+The game does not say which quests are escorts, so they are recognised from the words of their title and objectives (English and French). When it gets one wrong, `/escort mark` or `/escort unmark` on the open quest decides for good.
 
 `/escort confirm` turns the confirmation off (the banner stays), `/escort test` shows the warning.
 

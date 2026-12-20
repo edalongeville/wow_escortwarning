@@ -8,7 +8,6 @@ local TEST_DELAY = 3 -- seconds between the test banner and its popup
 local DEFAULTS = {
   confirm = true, -- ask before accepting; off = the banner only
   marked = {},    -- [questID] = true (escort) | false (not an escort), from /escort mark | unmark
-  learned = {},   -- [quest title] = true, escorts a group member started
 }
 
 local state = {
@@ -21,6 +20,7 @@ local function db() return EscortWarningDB end
 
 local function initDB()
   EscortWarningDB = EscortWarningDB or {}
+  EscortWarningDB.learned = nil -- 0.1.0-0.1.4 learned escort titles from the group; dropped
   for k, v in pairs(DEFAULTS) do
     if EscortWarningDB[k] == nil then
       EscortWarningDB[k] = type(v) == "table" and {} or v
@@ -92,7 +92,6 @@ function events.QUEST_FINISHED()
 end
 
 function events.QUEST_ACCEPT_CONFIRM(who, title)
-  ns.Detect.Learn(db(), title)
   ns.Warning.PartyStarted(who, title)
 end
 
