@@ -143,25 +143,16 @@ describe("group member starts an escort", function()
   end)
 end)
 
-describe("portrait", function()
-  it("puts the whole warning sign over a dark disc in the round portrait", function()
+describe("badge", function()
+  it("draws the round badge with the whole warning sign at the top left corner", function()
     local ns = H.load()
-    local f = H.newFrame("Frame")
-    f.PortraitContainer = H.newFrame("Frame")
-    f.PortraitContainer.portrait = f.PortraitContainer:CreateTexture()
-    local asset
-    f.SetPortraitToAsset = function(_, a) asset = a end
-    ns.Warning.DressPortrait(f)
-    assert.truthy(asset:find("WHITE8X8", 1, true))
+    H.slash("test")
+    local f = _G.EscortWarningBanner
     assert.truthy(f.sign._texture:find("AlertNew", 1, true))
-    assert.are.equal(34, f.sign._w)
-  end)
-
-  it("does nothing without a portrait", function()
-    local ns = H.load()
-    local f = H.newFrame("Frame")
-    ns.Warning.DressPortrait(f)
-    assert.is_nil(f.sign)
+    assert.are.equal(30, f.sign._w)
+    assert.are.same({ "TOPLEFT", f, "TOPLEFT", -16, 16 }, f.badge._points[1])
+    assert.truthy(f.titleText._text:find("Escort quest", 1, true))
+    assert.is_true(ns.Warning.BannerShown())
   end)
 end)
 

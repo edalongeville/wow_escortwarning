@@ -33,6 +33,8 @@ function FrameMethods.IsShown(self) return self._shown end
 function FrameMethods.SetSize(self, w, h) self._w, self._h = w, h end
 function FrameMethods.SetPoint(self, ...) self._points[#self._points + 1] = { ... } end
 function FrameMethods.ClearAllPoints(self) self._points = {} end
+function FrameMethods.SetFrameLevel(self, l) self._level = l end
+function FrameMethods.GetFrameLevel(self) return self._level or 1 end
 function FrameMethods.SetText(self, t) self._text = t end
 function FrameMethods.SetTexture(self, t) self._texture = t end
 function FrameMethods.GetText(self) return self._text end
