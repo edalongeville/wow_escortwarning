@@ -19,14 +19,10 @@ local base = {
   LOW_HEALTH = "%d%% health",
   LOW_MANA = "%d%% mana",
   PARTY_STARTED = "%s started the escort %s: accept the game's popup to join.",
-  MARKED = "%s marked as an escort quest.",
-  UNMARKED = "%s will no longer be treated as an escort quest.",
-  NO_QUEST = "Open a quest's text first.",
   CONFIRM_STATE = "Confirmation before accepting: %s",
   ON = "on",
   OFF = "off",
-  HELP = "/escort mark | unmark: for the quest open now\n"
-    .. "/escort confirm: turn the confirmation on or off (the banner stays)\n"
+  HELP = "/escort confirm: turn the confirmation on or off (the banner stays)\n"
     .. "/escort test: show the warning",
   TEST_TITLE = "Test escort",
 }
@@ -46,14 +42,10 @@ local frFR = {
   LOW_HEALTH = "%d %% de vie",
   LOW_MANA = "%d %% de mana",
   PARTY_STARTED = "%s a lancé l'escorte %s : acceptez la fenêtre du jeu pour la rejoindre.",
-  MARKED = "%s est maintenant traitée comme une quête d'escorte.",
-  UNMARKED = "%s ne sera plus traitée comme une quête d'escorte.",
-  NO_QUEST = "Ouvrez d'abord le texte d'une quête.",
   CONFIRM_STATE = "Confirmation avant d'accepter : %s",
   ON = "activée",
   OFF = "désactivée",
-  HELP = "/escort mark | unmark : pour la quête ouverte\n"
-    .. "/escort confirm : active ou non la confirmation (le bandeau reste)\n"
+  HELP = "/escort confirm : active ou non la confirmation (le bandeau reste)\n"
     .. "/escort test : affiche l'avertissement",
   TEST_TITLE = "Escorte de test",
 }

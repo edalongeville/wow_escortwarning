@@ -2,25 +2,26 @@
 local H = dofile("spec/helpers.lua")
 
 describe("detection", function()
-  local D, db
-  before_each(function()
-    D = H.load().Detect
-    db = { marked = {} }
-  end)
+  local D
+  before_each(function() D = H.load().Detect end)
 
   it("recognises English and French escort wording", function()
-    assert.is_true(D.TextLooksLikeEscort("Rescue OOX-17/TN!", "Escort OOX-17/TN to safety."))
-    assert.is_true(D.TextLooksLikeEscort("Le chemin de la liberté", "Escortez Kinelory en lieu sûr."))
-    assert.is_true(D.TextLooksLikeEscort(nil, "Accompagnez le prisonnier jusqu'à la sortie."))
-    assert.is_false(D.TextLooksLikeEscort("Les loups de la forêt", "Tuez 10 loups."))
-    assert.is_false(D.TextLooksLikeEscort(nil, nil))
+    assert.is_true(D.IsEscort("Rescue OOX-17/TN!", "Escort OOX-17/TN to safety."))
+    -- as shown on Forever (quest 1222)
+    assert.is_true(D.IsEscort("Sauvetage du Puant", "Escorter Ignatz \"Puant\" puis discuter avec Morgan Stern à Theramore."))
+    assert.is_true(D.IsEscort(nil, "Accompagnez le prisonnier jusqu'à la sortie."))
+    assert.is_true(D.IsEscort(nil, "Accompany Gizelton's caravan."))
   end)
 
-  it("lets the player's choice override the text, both ways", function()
-    db.marked[100] = true
-    assert.are.same({ true, "marked" }, { D.IsEscort(db, 100, "Tuer des loups", "Tuez 10 loups.") })
-    db.marked[200] = false
-    assert.are.same({ false, "unmarked" }, { D.IsEscort(db, 200, "Escorte", "Escortez le marchand.") })
+  it("recognises protect / protéger, whatever the case", function()
+    assert.is_true(D.IsEscort(nil, "Protect Kanati Greycloud from the centaur attack."))
+    assert.is_true(D.IsEscort(nil, "Protégez Kinelory jusqu'à ce qu'elle retourne voir Quae."))
+    assert.is_true(D.IsEscort("PROTÉGER LE CONVOI", nil))
+  end)
+
+  it("ignores other quests and missing text", function()
+    assert.is_false(D.IsEscort("Les loups de la forêt", "Tuez 10 loups."))
+    assert.is_false(D.IsEscort(nil, nil))
   end)
 end)
 
@@ -126,24 +127,6 @@ describe("quest window", function()
     assert.is_false(ns.Warning.BannerShown())
     H.clickAccept()
     assert.are.equal(1, H.accepted)
-  end)
-
-  it("marks and unmarks the open quest", function()
-    local ns = H.load({ quest = { id = 3, title = "Une évasion", objectives = "Aidez-le à fuir." } })
-    H.fire("QUEST_DETAIL")
-    assert.is_false(ns.Warning.BannerShown())
-    H.slash("mark")
-    assert.is_true(EscortWarningDB.marked[3])
-    assert.is_true(ns.Warning.BannerShown())
-    H.slash("unmark")
-    assert.is_false(EscortWarningDB.marked[3])
-    assert.is_false(ns.Warning.BannerShown())
-  end)
-
-  it("says so when mark is used without an open quest", function()
-    H.load()
-    H.slash("mark")
-    assert.truthy(H.printed[#H.printed]:find("Open a quest", 1, true))
   end)
 end)
 

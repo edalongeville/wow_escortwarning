@@ -1,4 +1,4 @@
--- What the player sees: a red banner on top of the quest window, the "start the escort now?"
+-- What the player sees: the warning banner at the top of the screen, the "start the escort now?"
 -- confirmation, and the alert when a group member starts an escort.
 local _, ns = ...
 local L = ns.L
@@ -10,15 +10,28 @@ ns.Warning = Warning
 local REFRESH = 1 -- seconds between two readiness updates while the banner is shown
 -- Fixed sizes: Forever protects the quest window, and measuring text in a frame tied to it (or
 -- anchoring to it at all) is a blocked action. The banner stands alone, sized by line count.
-local WIDTH, BASE_HEIGHT, LINE_HEIGHT = 380, 84, 13
+local WIDTH, BASE_HEIGHT, LINE_HEIGHT = 400, 72, 13
 local POPUP = "ESCORTWARNING_CONFIRM"
+local ALERT = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
+local TITLE_COLOR = "|cffff4a30"
 
 local banner
 
-local function createBanner()
-  local f = CreateFrame("Frame", "EscortWarningBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(WIDTH, BASE_HEIGHT + LINE_HEIGHT)
-  f:SetFrameStrata("HIGH")
+-- Look (v0.1.6): the game's portrait frame (PortraitFrameTemplate, as ForeverBags uses on
+-- Forever): its border, title bar and close button, with the warning sign in the round portrait.
+-- Falls back to a plain dark red box with the sign at the top left.
+local function newFrame()
+  local ok, f = pcall(CreateFrame, "Frame", "EscortWarningBanner", UIParent, "PortraitFrameTemplate")
+  if ok and f then
+    if f.SetPortraitToAsset then
+      Try(f.SetPortraitToAsset, f, ALERT)
+    elseif f.portrait and SetPortraitToTexture then
+      Try(SetPortraitToTexture, f.portrait, ALERT)
+    end
+    f.look = "portrait"
+    return f, 62, -30
+  end
+  f = CreateFrame("Frame", "EscortWarningBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   if f.SetBackdrop then
     f:SetBackdrop({
       bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -29,31 +42,40 @@ local function createBanner()
     f:SetBackdropColor(0.35, 0, 0, 0.92)
     f:SetBackdropBorderColor(1, 0.2, 0.1)
   end
+  local icon = f:CreateTexture(nil, "ARTWORK")
+  icon:SetTexture(ALERT)
+  icon:SetSize(32, 32)
+  icon:SetPoint("TOPLEFT", 10, -10)
+  f.look = "backdrop"
+  return f, 50, -34
+end
 
-  f.icon = f:CreateTexture(nil, "ARTWORK")
-  f.icon:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
-  f.icon:SetSize(32, 32)
-  f.icon:SetPoint("TOPLEFT", 10, -10)
+local function createBanner()
+  local f, left, top = newFrame()
+  f:SetSize(WIDTH, BASE_HEIGHT + LINE_HEIGHT)
+  f:SetFrameStrata("HIGH")
 
-  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  f.title:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, 0)
-  f.title:SetPoint("RIGHT", -30, 0) -- room for the close button
-  f.title:SetJustifyH("LEFT")
-  f.title:SetTextColor(1, 0.3, 0.2)
+  -- title: in the template's title bar, else our own line
+  if not f.SetTitle then
+    f.titleText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.titleText:SetPoint("TOPLEFT", left, -12)
+    f.titleText:SetPoint("RIGHT", -30, 0)
+    f.titleText:SetJustifyH("LEFT")
+  end
 
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
-  f.text:SetPoint("RIGHT", -10, 0)
+  f.text:SetPoint("TOPLEFT", left, top)
+  f.text:SetPoint("RIGHT", -12, 0)
   f.text:SetJustifyH("LEFT")
 
   f.group = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.group:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -6)
-  f.group:SetPoint("RIGHT", -10, 0)
+  f.group:SetPoint("RIGHT", -12, 0)
   f.group:SetJustifyH("LEFT")
 
-  -- close button: the banner never traps the player, whatever happened to the quest window
-  f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  f.close:SetPoint("TOPRIGHT", 0, 0)
+  -- close button (the template's, else ours): the banner never traps the player
+  f.close = f.CloseButton or CreateFrame("Button", nil, f, "UIPanelCloseButton")
+  if not f.CloseButton then f.close:SetPoint("TOPRIGHT", 0, 0) end
   f.close:SetScript("OnClick", function() Warning.HideBanner() end)
 
   f.elapsed = 0
@@ -86,7 +108,8 @@ function Warning.ShowBanner(title)
   banner:ClearAllPoints()
   -- top centre of the screen, under the raid warnings; never anchored to the quest window
   banner:SetPoint("TOP", UIParent, "TOP", 0, -110)
-  banner.title:SetText(L.BANNER_TITLE .. (title and (" : " .. title) or ""))
+  local heading = TITLE_COLOR .. L.BANNER_TITLE .. (title and (" : " .. title) or "") .. "|r"
+  if banner.SetTitle then Try(banner.SetTitle, banner, heading) else banner.titleText:SetText(heading) end
   banner.text:SetText(L.BANNER_TEXT)
   banner:Show()
   banner.elapsed = 0

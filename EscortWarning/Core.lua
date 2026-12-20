@@ -7,7 +7,6 @@ local TEST_DELAY = 3 -- seconds between the test banner and its popup
 
 local DEFAULTS = {
   confirm = true, -- ask before accepting; off = the banner only
-  marked = {},    -- [questID] = true (escort) | false (not an escort), from /escort mark | unmark
 }
 
 local state = {
@@ -20,7 +19,8 @@ local function db() return EscortWarningDB end
 
 local function initDB()
   EscortWarningDB = EscortWarningDB or {}
-  EscortWarningDB.learned = nil -- 0.1.0-0.1.4 learned escort titles from the group; dropped
+  -- dropped: learned escort titles (0.1.0-0.1.4), /escort mark | unmark choices (0.1.0-0.1.5)
+  EscortWarningDB.learned, EscortWarningDB.marked = nil, nil
   for k, v in pairs(DEFAULTS) do
     if EscortWarningDB[k] == nil then
       EscortWarningDB[k] = type(v) == "table" and {} or v
@@ -30,12 +30,10 @@ end
 
 local function readQuest()
   local q = {
-    id = Try(GetQuestID),
     title = Try(GetTitleText),
     objectives = Try(GetObjectiveText),
   }
-  if q.id == 0 then q.id = nil end
-  q.escort = ns.Detect.IsEscort(db(), q.id, q.title, q.objectives)
+  q.escort = ns.Detect.IsEscort(q.title, q.objectives)
   return q
 end
 
@@ -102,20 +100,7 @@ frame:SetScript("OnEvent", function(_, event, ...) events[event](...) end)
 ns.events = events
 
 -- /escort
-local function mark(value)
-  local q = state.current
-  if not q or q.test or not q.id then
-    ns.Print(L.NO_QUEST)
-    return
-  end
-  db().marked[q.id] = value
-  ns.Print((value and L.MARKED or L.UNMARKED):format(q.title or tostring(q.id)))
-  showFor(readQuest())
-end
-
 local commands = {
-  mark = function() mark(true) end,
-  unmark = function() mark(false) end,
   confirm = function()
     db().confirm = not db().confirm
     ns.Print(L.CONFIRM_STATE:format(db().confirm and L.ON or L.OFF))
