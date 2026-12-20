@@ -155,6 +155,8 @@ describe("portrait", function()
     assert.truthy(asset:find("WHITE8X8", 1, true))
     assert.truthy(f.sign._texture:find("AlertNew", 1, true))
     assert.are.equal(34, f.sign._w)
+    -- in its own frame, above the template's parts
+    assert.are.equal(6, f.signLayer._level)
   end)
 
   it("does nothing without a portrait", function()
@@ -191,6 +193,20 @@ describe("look", function()
     H.slash("test")
     assert.is_true(_G.EscortWarningBanner._h >= 120)
     assert.truthy(H.printed[#H.printed]:find("v?", 1, true))
+  end)
+end)
+
+describe("/escort look", function()
+  it("saves the banner's and the bag window's geometry", function()
+    local ns = H.load()
+    _G.ContainerFrame1 = H.newFrame("Frame", "ContainerFrame1")
+    H.slash("look")
+    assert.is_true(ns.Warning.BannerShown())
+    local dump = EscortWarningDB.lookDump
+    assert.truthy(dump.banner[1])
+    assert.truthy(dump.bag[1])
+    assert.truthy(H.printed[#H.printed]:find("SavedVariables", 1, true))
+    _G.ContainerFrame1 = nil
   end)
 end)
 

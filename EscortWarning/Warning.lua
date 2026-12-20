@@ -42,11 +42,21 @@ function Warning.DressPortrait(f)
     Try(SetPortraitToTexture, portrait, plain)
   end
   Try(portrait.SetVertexColor, portrait, 0.08, 0.04, 0.02)
-  local sign = holder:CreateTexture(nil, "OVERLAY")
+  -- the sign gets its own frame above every part of the template (v0.1.10: drawn in the portrait's
+  -- own frame, it was hidden under the portrait)
+  local top = Try(f.GetFrameLevel, f) or 1
+  for _, key in ipairs({ "NineSlice", "PortraitContainer", "TitleContainer" }) do
+    local part = f[key]
+    if type(part) == "table" and part.GetFrameLevel then top = math.max(top, Try(part.GetFrameLevel, part) or 0) end
+  end
+  local layer = CreateFrame("Frame", nil, holder == f and f or holder)
+  layer:SetAllPoints(portrait)
+  layer:SetFrameLevel(top + 5)
+  local sign = layer:CreateTexture(nil, "OVERLAY", nil, 7)
   sign:SetTexture(ALERT)
   sign:SetSize(SIGN_SIZE, SIGN_SIZE)
   sign:SetPoint("CENTER", portrait, "CENTER", 0, 1)
-  f.sign = sign
+  f.sign, f.signLayer = sign, layer
 end
 
 -- Copies a texture's image and colour (atlas or file).
@@ -188,6 +198,68 @@ end
 function Warning.HideBanner(keepPopup)
   if banner then banner:Hide() end
   if not keepPopup then Try(StaticPopup_Hide, POPUP) end
+end
+
+-- /escort look: the geometry of the banner and of the game's bag window, side by side, saved in
+-- EscortWarningDB.lookDump (to compare them outside the game).
+local function nameOf(o, f)
+  if o == nil then return "nil" end
+  if o == UIParent then return "UIParent" end
+  for k, v in pairs(f) do if v == o then return "." .. tostring(k) end end
+  if type(f.NineSlice) == "table" then
+    for k, v in pairs(f.NineSlice) do if v == o then return ".NineSlice." .. tostring(k) end end
+  end
+  return tostring(Try(o.GetDebugName, o) or Try(o.GetName, o) or "?")
+end
+
+local function describe(o, f)
+  local parts = {}
+  local w, h = Try(o.GetSize, o)
+  parts[#parts + 1] = ("size %s x %s"):format(tostring(w and math.floor(w + 0.5)), tostring(h and math.floor(h + 0.5)))
+  local level = Try(o.GetFrameLevel, o)
+  if level then parts[#parts + 1] = "level " .. level end
+  local layer, sub = Try(o.GetDrawLayer, o)
+  if layer then parts[#parts + 1] = ("layer %s %s"):format(layer, tostring(sub)) end
+  local atlas = Try(o.GetAtlas, o)
+  local tex = not atlas and Try(o.GetTexture, o)
+  if atlas or tex then parts[#parts + 1] = "img " .. tostring(atlas or tex) end
+  if Try(o.IsShown, o) == false then parts[#parts + 1] = "hidden" end
+  for i = 1, (Try(o.GetNumPoints, o) or 0) do
+    local p, rel, rp, x, y = Try(o.GetPoint, o, i)
+    parts[#parts + 1] = ("%s>%s %s %s,%s"):format(tostring(p), nameOf(rel, f), tostring(rp),
+      tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)))
+  end
+  return table.concat(parts, " | ")
+end
+
+function Warning.DumpFrame(f)
+  local lines = { "frame: " .. describe(f, f) }
+  for _, key in ipairs({ "NineSlice", "PortraitContainer", "TitleContainer", "CloseButton", "Bg", "TopTileStreaks" }) do
+    local part = f[key]
+    if type(part) == "table" then lines[#lines + 1] = key .. ": " .. describe(part, f) end
+  end
+  if type(f.NineSlice) == "table" then
+    lines[#lines + 1] = "NineSlice layout: " .. tostring(f.NineSlice.layoutType)
+    for k, v in pairs(f.NineSlice) do
+      if type(v) == "table" and v.GetObjectType and Try(v.GetObjectType, v) == "Texture" then
+        lines[#lines + 1] = "  " .. tostring(k) .. ": " .. describe(v, f)
+      end
+    end
+  end
+  local pc = f.PortraitContainer
+  if type(pc) == "table" and pc.portrait then lines[#lines + 1] = "portrait: " .. describe(pc.portrait, f) end
+  if f.signLayer then lines[#lines + 1] = "sign layer: " .. describe(f.signLayer, f) end
+  if f.sign then lines[#lines + 1] = "sign: " .. describe(f.sign, f) end
+  table.sort(lines, function(a, b) return a < b end)
+  return lines
+end
+
+function Warning.DumpLook()
+  local dump = {}
+  if banner then dump.banner = Warning.DumpFrame(banner) end
+  local bag = _G.ContainerFrameCombinedBags or _G.ContainerFrame1
+  if type(bag) == "table" then dump.bag = Warning.DumpFrame(bag) end
+  return dump
 end
 
 function Warning.Look()

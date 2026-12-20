@@ -7,7 +7,7 @@ M.noop = function() end
 local NOOP = {}
 for _, name in ipairs({
   "SetFrameStrata", "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "SetJustifyH",
-  "SetTextColor", "SetVertexColor", "SetAlpha",
+  "SetTextColor", "SetVertexColor", "SetAlpha", "SetAllPoints",
 }) do NOOP[name] = true end
 
 local FrameMethods = {}

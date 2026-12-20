@@ -25,6 +25,8 @@ local base = {
   HELP = "/escort confirm: turn the confirmation on or off (the banner stays)\n"
     .. "/escort test: show the warning",
   TEST_TITLE = "Test escort",
+  LOOK_SAVED = "Banner and bag window layout saved. Type /reload, then send the file "
+    .. "WTF\\Account\\<account>\\SavedVariables\\EscortWarning.lua",
 }
 
 local frFR = {
@@ -48,6 +50,8 @@ local frFR = {
   HELP = "/escort confirm : active ou non la confirmation (le bandeau reste)\n"
     .. "/escort test : affiche l'avertissement",
   TEST_TITLE = "Escorte de test",
+  LOOK_SAVED = "Disposition du bandeau et de la fenêtre des sacs enregistrée. Tapez /reload, puis envoyez le fichier "
+    .. "WTF\\Account\\<compte>\\SavedVariables\\EscortWarning.lua",
 }
 
 for k, v in pairs(base) do L[k] = v end

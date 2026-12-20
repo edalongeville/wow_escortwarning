@@ -101,6 +101,11 @@ ns.events = events
 
 -- /escort
 local commands = {
+  look = function()
+    if not ns.Warning.BannerShown() then ns.Warning.ShowBanner(L.TEST_TITLE) end
+    db().lookDump = ns.Warning.DumpLook()
+    ns.Print(L.LOOK_SAVED)
+  end,
   confirm = function()
     db().confirm = not db().confirm
     ns.Print(L.CONFIRM_STATE:format(db().confirm and L.ON or L.OFF))
