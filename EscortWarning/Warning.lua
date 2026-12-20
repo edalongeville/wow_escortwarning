@@ -23,50 +23,20 @@ local TITLE_COLOR = "|cffff4a30"
 
 local banner
 
--- The round portrait (v0.1.7): the game stretches a portrait image to fill the circle, which
--- crops the warning sign. So the circle gets a plain dark disc, and the whole sign is drawn on
--- top of it, smaller, in its centre.
-local SIGN_SIZE, SIGN_X, SIGN_Y = 36, -4, 2
-local function portraitTexture(f)
-  local pc = f.PortraitContainer
-  if type(pc) == "table" and pc.portrait then return pc.portrait, pc end
-  if f.portrait then return f.portrait, f end
-  if f.GetPortrait then return Try(f.GetPortrait, f), f end
-end
-
+-- The round portrait (v0.1.15): the warning sign is the portrait image itself, stretched by the
+-- game to fill the circle, so it looks zoomed in (as in 0.1.6). 0.1.7-0.1.14 drew the whole sign
+-- smaller on a dark disc instead: its image is not centred on its triangle, and it never looked
+-- centred in the circle.
 function Warning.DressPortrait(f)
-  local portrait, holder = portraitTexture(f)
-  if not portrait then return end
-  -- dark disc: a plain white texture, masked round by the game, tinted near black
-  local plain = "Interface\\Buttons\\WHITE8X8"
   if f.SetPortraitToAsset then
-    Try(f.SetPortraitToAsset, f, plain)
-  elseif SetPortraitToTexture then
-    Try(SetPortraitToTexture, portrait, plain)
+    Try(f.SetPortraitToAsset, f, ALERT)
+  else
+    local pc = f.PortraitContainer
+    local portrait = (type(pc) == "table" and pc.portrait) or f.portrait
+    if portrait and SetPortraitToTexture then Try(SetPortraitToTexture, portrait, ALERT) end
   end
-  Try(portrait.SetVertexColor, portrait, 0.08, 0.04, 0.02)
-  -- the sign gets its own frame above every part of the template (v0.1.10: drawn in the portrait's
-  -- own frame, it was hidden under the portrait)
-  local top = Try(f.GetFrameLevel, f) or 1
-  for _, key in ipairs({ "NineSlice", "PortraitContainer", "TitleContainer" }) do
-    local part = f[key]
-    if type(part) == "table" and part.GetFrameLevel then top = math.max(top, Try(part.GetFrameLevel, part) or 0) end
-  end
-  local layer = CreateFrame("Frame", nil, holder == f and f or holder)
-  layer:SetAllPoints(portrait)
-  layer:SetFrameLevel(top + 5)
-  local sign = layer:CreateTexture(nil, "OVERLAY", nil, 7)
-  sign:SetTexture(ALERT)
-  sign:SetSize(SIGN_SIZE, SIGN_SIZE)
-  -- measured on a Forever screenshot (v0.1.13 at 1,-2): the sign sat 5 px right of and 2-3 px
-  -- below the disc's centre (the image has more empty margin on its left). Offset to cancel it.
-  sign:SetPoint("CENTER", portrait, "CENTER", SIGN_X, SIGN_Y)
-  f.sign, f.signLayer = sign, layer
 end
 
--- Look: the game's portrait frame (PortraitFrameTemplate), as ForeverBags' window: its border,
--- title bar and close button, the warning sign in the round portrait. Falls back to a plain dark
--- red box with the sign at the top left.
 function Warning.LayerCorners(f)
   local ns9 = f.NineSlice
   if type(ns9) ~= "table" then return end
@@ -225,8 +195,6 @@ function Warning.DumpFrame(f)
   end
   local pc = f.PortraitContainer
   if type(pc) == "table" and pc.portrait then lines[#lines + 1] = "portrait: " .. describe(pc.portrait, f) end
-  if f.signLayer then lines[#lines + 1] = "sign layer: " .. describe(f.signLayer, f) end
-  if f.sign then lines[#lines + 1] = "sign: " .. describe(f.sign, f) end
   table.sort(lines, function(a, b) return a < b end)
   return lines
 end

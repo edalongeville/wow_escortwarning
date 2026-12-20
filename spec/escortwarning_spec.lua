@@ -144,26 +144,18 @@ describe("group member starts an escort", function()
 end)
 
 describe("portrait", function()
-  it("puts the whole warning sign over a dark disc in the round portrait", function()
+  it("uses the warning sign as the portrait image", function()
     local ns = H.load()
     local f = H.newFrame("Frame")
-    f.PortraitContainer = H.newFrame("Frame")
-    f.PortraitContainer.portrait = f.PortraitContainer:CreateTexture()
     local asset
     f.SetPortraitToAsset = function(_, a) asset = a end
     ns.Warning.DressPortrait(f)
-    assert.truthy(asset:find("WHITE8X8", 1, true))
-    assert.truthy(f.sign._texture:find("AlertNew", 1, true))
-    assert.are.equal(36, f.sign._w)
-    -- in its own frame, above the template's parts
-    assert.are.equal(6, f.signLayer._level)
+    assert.truthy(asset:find("AlertNew", 1, true))
   end)
 
   it("does nothing without a portrait", function()
     local ns = H.load()
-    local f = H.newFrame("Frame")
-    ns.Warning.DressPortrait(f)
-    assert.is_nil(f.sign)
+    ns.Warning.DressPortrait(H.newFrame("Frame"))
   end)
 end)
 
