@@ -37,7 +37,7 @@ local function createBanner()
 
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   f.title:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, 0)
-  f.title:SetPoint("RIGHT", -10, 0)
+  f.title:SetPoint("RIGHT", -30, 0) -- room for the close button
   f.title:SetJustifyH("LEFT")
   f.title:SetTextColor(1, 0.3, 0.2)
 
@@ -50,6 +50,11 @@ local function createBanner()
   f.group:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -6)
   f.group:SetPoint("RIGHT", -10, 0)
   f.group:SetJustifyH("LEFT")
+
+  -- close button: the banner never traps the player, whatever happened to the quest window
+  f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+  f.close:SetPoint("TOPRIGHT", 0, 0)
+  f.close:SetScript("OnClick", function() Warning.HideBanner() end)
 
   f.elapsed = 0
   f:SetScript("OnUpdate", function(self, dt)
@@ -98,13 +103,14 @@ function Warning.BannerShown()
   return banner ~= nil and banner:IsShown()
 end
 
--- onAccept runs when the player clicks Start.
-function Warning.Confirm(title, onAccept)
+-- onAccept runs when the player clicks Start, onCancel on Not yet or Escape.
+function Warning.Confirm(title, onAccept, onCancel)
   StaticPopupDialogs[POPUP] = {
     text = "%s",
     button1 = L.START,
     button2 = L.NOT_YET,
     OnAccept = onAccept,
+    OnCancel = onCancel,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,

@@ -122,7 +122,12 @@ local commands = {
   test = function()
     state.current, state.confirmed = { title = L.TEST_TITLE, escort = true, test = true }, false
     ns.Warning.ShowBanner(L.TEST_TITLE)
-    ns.Warning.Confirm(L.TEST_TITLE, function() ns.Warning.HideBanner() end)
+    -- no quest window to close in a test: either answer ends it
+    local done = function()
+      state.current = nil
+      ns.Warning.HideBanner()
+    end
+    ns.Warning.Confirm(L.TEST_TITLE, done, done)
   end,
 }
 
