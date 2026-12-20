@@ -59,6 +59,15 @@ function Warning.DressPortrait(f)
   f.sign, f.signLayer = sign, layer
 end
 
+-- With the bag window's outline, the portrait (and its ring) ended up under the outline: the left
+-- border crossed the circle. The portrait goes above the outline (v0.1.11).
+function Warning.RaisePortrait(f)
+  local pc, ns9 = f.PortraitContainer, f.NineSlice
+  if type(pc) ~= "table" or type(ns9) ~= "table" or not pc.SetFrameLevel or not ns9.GetFrameLevel then return end
+  local outline = Try(ns9.GetFrameLevel, ns9)
+  if outline then Try(pc.SetFrameLevel, pc, outline + 1) end
+end
+
 -- Copies a texture's image and colour (atlas or file).
 local function copyTexture(from, to)
   if type(from) ~= "table" or type(to) ~= "table" or not from.GetObjectType then return false end
@@ -102,9 +111,10 @@ end
 local function newFrame()
   local ok, f = pcall(CreateFrame, "Frame", "EscortWarningBanner", UIParent, "PortraitFrameTemplate")
   if ok and f then
-    Warning.DressPortrait(f)
     if type(f.Bg) == "table" and f.Bg.SetAlpha then f.Bg:SetAlpha(0.9) end
     f.look = Warning.CopyDefaultLook(f)
+    Warning.RaisePortrait(f)
+    Warning.DressPortrait(f)
     f.look.template = "PortraitFrameTemplate"
     return f, 62, -30
   end
