@@ -19,11 +19,16 @@ local base = {
   LOW_HEALTH = "%d%% health",
   LOW_MANA = "%d%% mana",
   PARTY_STARTED = "%s started the escort %s: accept the game's popup to join.",
-  CONFIRM_STATE = "Confirmation before accepting: %s",
-  ON = "on",
-  OFF = "off",
-  HELP = "/escort confirm: turn the confirmation on or off (the banner stays)\n"
-    .. "/escort test: show the warning",
+  HELP = "/escort: options\n/escort test: show the warning",
+  OPT_CONFIRM = "Ask for confirmation after clicking Accept on an escort quest",
+  OPT_DETECTION = "Escort quest detection",
+  OPT_DETECTION_HINT = "A quest is an escort when its title or objectives contain one of these words "
+    .. "(or the start of a word: \"accompagn\" covers Accompagnez and accompagner). Separate them "
+    .. "with commas. Every language's words are checked. An empty list brings its default words back.",
+  OPT_DEFAULT = "Default",
+  OPT_UNAVAILABLE = "The options page could not be opened.",
+  LANG_frFR = "French",
+  LANG_enUS = "English",
   TEST_TITLE = "Test escort",
 }
 
@@ -42,11 +47,16 @@ local frFR = {
   LOW_HEALTH = "%d %% de vie",
   LOW_MANA = "%d %% de mana",
   PARTY_STARTED = "%s a lancé l'escorte %s : acceptez la fenêtre du jeu pour la rejoindre.",
-  CONFIRM_STATE = "Confirmation avant d'accepter : %s",
-  ON = "activée",
-  OFF = "désactivée",
-  HELP = "/escort confirm : active ou non la confirmation (le bandeau reste)\n"
-    .. "/escort test : affiche l'avertissement",
+  HELP = "/escort : options\n/escort test : affiche l'avertissement",
+  OPT_CONFIRM = "Demander confirmation après avoir cliqué sur Accepter une quête d'escorte",
+  OPT_DETECTION = "Détection des quêtes d'escorte",
+  OPT_DETECTION_HINT = "Une quête est une escorte quand son titre ou ses objectifs contiennent l'un de ces mots "
+    .. "(ou un début de mot : « accompagn » couvre Accompagnez et accompagner). Séparez-les par des "
+    .. "virgules. Les mots de toutes les langues sont cherchés. Une liste vide remet ses mots par défaut.",
+  OPT_DEFAULT = "Par défaut",
+  OPT_UNAVAILABLE = "La page d'options n'a pas pu s'ouvrir.",
+  LANG_frFR = "Français",
+  LANG_enUS = "Anglais",
   TEST_TITLE = "Escorte de test",
 }
 

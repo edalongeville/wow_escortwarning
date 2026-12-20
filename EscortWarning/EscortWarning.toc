@@ -2,7 +2,7 @@
 ## Title: EscortWarning
 ## Notes: Warns before you accept an escort quest and asks to confirm, with your group's readiness. /escort
 ## Notes-frFR: Avertit avant d'accepter une quête d'escorte et demande confirmation, avec l'état du groupe. /escort
-## Version: 0.1.16
+## Version: 0.2.0
 ## Author: Garzak
 ## X-License: MIT
 ## IconTexture: Interface\GossipFrame\AvailableQuestIcon
@@ -13,4 +13,5 @@ Util.lua
 Detect.lua
 Readiness.lua
 Warning.lua
+Options.lua
 Core.lua

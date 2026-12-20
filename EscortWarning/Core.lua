@@ -16,7 +16,7 @@ end
 
 local function questOpened()
   local title = Try(GetTitleText)
-  current = { title = title, escort = ns.Detect.IsEscort(title, Try(GetObjectiveText)) }
+  current = { title = title, escort = ns.Detect.IsEscort(title, Try(GetObjectiveText), db().words) }
   if current.escort then ns.Warning.ShowBanner(title) else ns.Warning.HideBanner() end
 end
 
@@ -42,6 +42,7 @@ function events.ADDON_LOADED(name)
   if name ~= ADDON then return end
   initDB()
   guardAcceptButton()
+  ns.Options.Build()
 end
 
 function events.PLAYER_LOGIN()
@@ -63,17 +64,12 @@ local frame = CreateFrame("Frame")
 for event in pairs(events) do frame:RegisterEvent(event) end
 frame:SetScript("OnEvent", function(_, event, ...) events[event](...) end)
 
--- /escort
+-- /escort: the options page; /escort test
 local commands = {
-  confirm = function()
-    db().confirm = not db().confirm
-    ns.Print(L.CONFIRM_STATE:format(db().confirm and L.ON or L.OFF))
-  end,
+  [""] = function() ns.Options.Open() end,
   -- like a real escort, nothing accepted: the banner, then the popup as if Accept was clicked
   test = function()
-    local version = Try(C_AddOns and C_AddOns.GetAddOnMetadata, ADDON, "Version")
-      or Try(GetAddOnMetadata, ADDON, "Version") or "?"
-    ns.Print("v" .. version) -- which build is loaded
+    ns.Print("v" .. ns.Options.Version()) -- which build is loaded
     current = { title = L.TEST_TITLE, escort = true, test = true }
     ns.Warning.ShowBanner(L.TEST_TITLE)
     local done = function()

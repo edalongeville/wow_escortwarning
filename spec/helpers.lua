@@ -51,8 +51,23 @@ function FrameMethods.SetPoint(self, ...) self._points[#self._points + 1] = { ..
 function FrameMethods.ClearAllPoints(self) self._points = {} end
 function FrameMethods.SetText(self, t) self._text = t end
 function FrameMethods.GetText(self) return self._text end
+function FrameMethods.SetWidth(self, w) self._w = w end
+function FrameMethods.SetChecked(self, v) self._checked = v and true or false end
+function FrameMethods.GetChecked(self) return self._checked end
+function FrameMethods.SetAutoFocus() end
+function FrameMethods.ClearFocus(self) if self._scripts.OnEditFocusLost then self._scripts.OnEditFocusLost(self) end end
+function FrameMethods.HookScript(self, n, fn) self._hooks = self._hooks or {}; self._hooks[n] = fn end
 function FrameMethods.CreateTexture(self) return newFrame("Texture", nil, self) end
-function FrameMethods.CreateFontString(self) return newFrame("FontString", nil, self) end
+-- font strings record their text on their parent, so a test can find a label by its text
+function FrameMethods.CreateFontString(self)
+  local fs = newFrame("FontString", nil, self)
+  self._labels = self._labels or {}
+  fs.SetText = function(s, t)
+    s._text = t
+    if t then self._labels[t] = s end
+  end
+  return fs
+end
 
 -- opts.units: { [unit] = { name, dead, offline, inRange, hp, hpMax, mana, manaMax, powerType } }
 -- opts.quest: { title, objectives }
@@ -64,6 +79,21 @@ function M.load(opts)
   M.raid = opts.raid or false
 
   _G.EscortWarningDB = opts.db
+  -- opts.settings: the game's Settings panel (else none, as on a client without it)
+  M.settings = { registered = nil, opened = nil }
+  if opts.settings then
+    _G.Settings = {
+      RegisterCanvasLayoutCategory = function(panel, name)
+        return { panel = panel, name = name, GetID = function() return name end }
+      end,
+      RegisterAddOnCategory = function(c) M.settings.registered = c end,
+      OpenToCategory = function(id)
+        if id == M.settings.registered:GetID() then M.settings.opened = M.settings.registered end
+      end,
+    }
+  else
+    _G.Settings = nil
+  end
   _G.EscortWarningBanner = nil
   _G.SlashCmdList = {}
   _G.StaticPopupDialogs = {}
@@ -79,6 +109,14 @@ function M.load(opts)
   _G.CreateFrame = function(kind, name, parent, template)
     local f = newFrame(kind, name, parent)
     if template == "PortraitFrameTemplate" then portraitFrame(f) end
+    -- the options page's widgets, listed on their parent in creation order
+    if parent and kind ~= "Frame" then
+      local list = ({ CheckButton = "_checks", EditBox = "_boxes", Button = "_buttons" })[kind]
+      if list then
+        parent[list] = parent[list] or {}
+        table.insert(parent[list], f)
+      end
+    end
     return f
   end
   _G.print = function(...) M.printed[#M.printed + 1] = table.concat({ tostringAll(...) }, " ") end

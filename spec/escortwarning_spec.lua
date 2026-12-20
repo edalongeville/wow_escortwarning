@@ -19,6 +19,19 @@ describe("detection", function()
     assert.is_true(D.IsEscort("PROTÉGER LE CONVOI", nil))
   end)
 
+  it("uses the words saved in the options, and every language's", function()
+    local saved = { frFR = { "délivrez" } }
+    assert.is_true(D.IsEscort(nil, "Délivrez le prisonnier.", saved))
+    assert.is_false(D.IsEscort(nil, "Escortez X.", { frFR = { "délivrez" }, enUS = { "rescue" } }))
+    assert.is_true(D.IsEscort(nil, "Escort X.", saved)) -- English keeps its defaults
+  end)
+
+  it("cleans up the words typed", function()
+    assert.are.same({ "escort", "protég", "accompagn" }, D.ParseWords(" Escort, PROTÉG ,,escort, accompagn "))
+    assert.are.same({}, D.ParseWords("  , "))
+    assert.are.equal("escort, protég", D.FormatWords({ "escort", "protég" }))
+  end)
+
   it("ignores other quests and missing text", function()
     assert.is_false(D.IsEscort("Les loups de la forêt", "Tuez 10 loups."))
     assert.is_false(D.IsEscort(nil, nil))
@@ -111,9 +124,7 @@ describe("quest window", function()
   end)
 
   it("only shows the banner when the confirmation is off", function()
-    local ns = H.load({ quest = ESCORT })
-    H.slash("confirm")
-    assert.is_false(EscortWarningDB.confirm)
+    local ns = H.load({ quest = ESCORT, db = { confirm = false } })
     H.fire("QUEST_DETAIL")
     assert.is_true(ns.Warning.BannerShown())
     H.clickAccept()
@@ -168,6 +179,67 @@ describe("banner look", function()
     local close = _G.EscortWarningBanner.CloseButton
     close._scripts.OnClick(close)
     assert.is_false(ns.Warning.BannerShown())
+  end)
+end)
+
+describe("options page", function()
+  local function page()
+    local ns = H.load({ settings = true, quest = { title = "Délivrance", objectives = "Délivrez X." } })
+    return ns, ns.Options.panel
+  end
+
+  it("is registered in the game's Settings, with the version, and opens with /escort", function()
+    local ns, panel = page()
+    assert.are.equal("EscortWarning", H.settings.registered.name)
+    assert.truthy(panel._labels["EscortWarning ?"])
+    H.slash("")
+    assert.are.equal(H.settings.registered, H.settings.opened)
+    assert.truthy(ns)
+  end)
+
+  it("turns the confirmation off and on", function()
+    local _, panel = page()
+    local cb = panel._checks[1]
+    assert.is_true(cb._checked)
+    cb._checked = false
+    cb._scripts.OnClick(cb)
+    assert.is_false(EscortWarningDB.confirm)
+  end)
+
+  it("shows each language's words and saves what is typed", function()
+    local ns, panel = page()
+    local fr, en = panel._boxes[1], panel._boxes[2]
+    assert.are.equal("escort, accompagn, protég", fr._text)
+    assert.are.equal("escort, accompan, protect", en._text)
+    fr._text = "escort, Délivr"
+    fr._scripts.OnEditFocusLost(fr)
+    assert.are.same({ "escort", "délivr" }, EscortWarningDB.words.frFR)
+    assert.are.equal("escort, délivr", fr._text)
+    H.fire("QUEST_DETAIL")
+    assert.is_true(ns.Warning.BannerShown())
+  end)
+
+  it("brings the default words back with the Default button or an empty list", function()
+    local _, panel = page()
+    local fr = panel._boxes[1]
+    fr._text = "délivr"
+    fr._scripts.OnEditFocusLost(fr)
+    panel._buttons[1]._scripts.OnClick(panel._buttons[1])
+    assert.is_nil(EscortWarningDB.words.frFR)
+    assert.are.equal("escort, accompagn, protég", fr._text)
+    fr._text = "   "
+    fr._scripts.OnEditFocusLost(fr)
+    assert.is_nil(EscortWarningDB.words.frFR)
+    -- Escape puts the words back as they were and saves nothing new
+    fr._text = "délivr"
+    fr._scripts.OnEscapePressed(fr)
+    assert.is_nil(EscortWarningDB.words.frFR)
+  end)
+
+  it("says so when the game has no Settings panel", function()
+    H.load()
+    H.slash("")
+    assert.truthy(H.printed[#H.printed]:find("could not be opened", 1, true))
   end)
 end)
 
