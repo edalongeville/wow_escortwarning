@@ -8,87 +8,46 @@ local Warning = {}
 ns.Warning = Warning
 
 local REFRESH = 1 -- seconds between two readiness updates while the banner is shown
--- Fixed sizes: Forever protects the quest window, and measuring text in a frame tied to it (or
--- anchoring to it at all) is a blocked action. The banner stands alone, sized by line count.
+-- Forever protects the quest window: anchoring to it, or measuring text in a frame tied to it, is
+-- a blocked action. So the banner stands alone at the top of the screen, sized by line count.
 local WIDTH, BASE_HEIGHT, LINE_HEIGHT = 400, 72, 13
--- The template's outline corners are tall (measured on Forever with /escort look): top left (the
--- portrait ring) 95 px from 16 above the top, bottom left 100 px from 8 below the bottom, so they
--- overlap below 171 px. They are all on the same draw layer, and the bottom corner was drawn over
--- the ring (v0.1.9-0.1.11). LayerCorners() puts the top corners above the bottom ones, so the
--- banner can stay short (v0.1.13; 0.1.12 was 176 px high instead).
+-- Below 171 px the outline's top left corner (the portrait ring, 95 px from 16 above the top) and
+-- bottom left corner (100 px from 8 below the bottom) overlap: see LayerCorners().
 local MIN_HEIGHT = 120
+local TEXT_LEFT, TEXT_TOP = 62, -30 -- right of the portrait, under the title bar
 local POPUP = "ESCORTWARNING_CONFIRM"
 local ALERT = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
 local TITLE_COLOR = "|cffff4a30"
 
 local banner
 
--- The round portrait (v0.1.15): the warning sign is the portrait image itself, stretched by the
--- game to fill the circle, so it looks zoomed in (as in 0.1.6). 0.1.7-0.1.14 drew the whole sign
--- smaller on a dark disc instead: its image is not centred on its triangle, and it never looked
--- centred in the circle.
-function Warning.DressPortrait(f)
-  if f.SetPortraitToAsset then
-    Try(f.SetPortraitToAsset, f, ALERT)
-  else
-    local pc = f.PortraitContainer
-    local portrait = (type(pc) == "table" and pc.portrait) or f.portrait
-    if portrait and SetPortraitToTexture then Try(SetPortraitToTexture, portrait, ALERT) end
-  end
+local function alertSound()
+  Try(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
 end
 
+-- The outline's corners share one draw layer; where they overlap, the bottom left corner was drawn
+-- over the portrait ring. Top corners above bottom ones keeps the ring whole at any height.
 function Warning.LayerCorners(f)
-  local ns9 = f.NineSlice
-  if type(ns9) ~= "table" then return end
+  local outline = f.NineSlice
+  if type(outline) ~= "table" then return end
   for key, sub in pairs({ TopLeftCorner = 2, TopRightCorner = 2, BottomLeftCorner = 1, BottomRightCorner = 1 }) do
-    local piece = ns9[key]
+    local piece = outline[key]
     if type(piece) == "table" and piece.SetDrawLayer then Try(piece.SetDrawLayer, piece, "OVERLAY", sub) end
   end
 end
 
-local function newFrame()
-  local ok, f = pcall(CreateFrame, "Frame", "EscortWarningBanner", UIParent, "PortraitFrameTemplate")
-  if ok and f then
-    if type(f.Bg) == "table" and f.Bg.SetAlpha then f.Bg:SetAlpha(0.9) end
-    Warning.LayerCorners(f)
-    Warning.DressPortrait(f)
-    f.look = { template = "PortraitFrameTemplate" }
-    return f, 62, -30
-  end
-  f = CreateFrame("Frame", "EscortWarningBanner", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  if f.SetBackdrop then
-    f:SetBackdrop({
-      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 16,
-      insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    f:SetBackdropColor(0.35, 0, 0, 0.92)
-    f:SetBackdropBorderColor(1, 0.2, 0.1)
-  end
-  local icon = f:CreateTexture(nil, "ARTWORK")
-  icon:SetTexture(ALERT)
-  icon:SetSize(32, 32)
-  icon:SetPoint("TOPLEFT", 10, -10)
-  f.look = { template = "backdrop" }
-  return f, 50, -34
-end
-
+-- The game's portrait frame, as ForeverBags' window: border, title bar, close button, and the
+-- warning sign as the portrait image (the game stretches it to fill the circle).
 local function createBanner()
-  local f, left, top = newFrame()
+  local f = CreateFrame("Frame", "EscortWarningBanner", UIParent, "PortraitFrameTemplate")
   f:SetSize(WIDTH, math.max(MIN_HEIGHT, BASE_HEIGHT + LINE_HEIGHT))
   f:SetFrameStrata("HIGH")
-
-  -- title: in the template's title bar, else our own line
-  if not f.SetTitle then
-    f.titleText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    f.titleText:SetPoint("TOPLEFT", left, -12)
-    f.titleText:SetPoint("RIGHT", -30, 0)
-    f.titleText:SetJustifyH("LEFT")
-  end
+  if type(f.Bg) == "table" and f.Bg.SetAlpha then f.Bg:SetAlpha(0.9) end
+  Warning.LayerCorners(f)
+  Try(f.SetPortraitToAsset, f, ALERT)
 
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  f.text:SetPoint("TOPLEFT", left, top)
+  f.text:SetPoint("TOPLEFT", TEXT_LEFT, TEXT_TOP)
   f.text:SetPoint("RIGHT", -12, 0)
   f.text:SetJustifyH("LEFT")
 
@@ -97,10 +56,8 @@ local function createBanner()
   f.group:SetPoint("RIGHT", -12, 0)
   f.group:SetJustifyH("LEFT")
 
-  -- close button (the template's, else ours): the banner never traps the player
-  f.close = f.CloseButton or CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  if not f.CloseButton then f.close:SetPoint("TOPRIGHT", 0, 0) end
-  f.close:SetScript("OnClick", function() Warning.HideBanner() end)
+  -- the template's close button: the banner never traps the player
+  f.CloseButton:SetScript("OnClick", function() Warning.HideBanner() end)
 
   f.elapsed = 0
   f:SetScript("OnUpdate", function(self, dt)
@@ -121,7 +78,7 @@ local function groupText()
 end
 
 function Warning.RefreshGroup()
-  if not banner or not banner:IsShown() then return end
+  if not Warning.BannerShown() then return end
   local text, count = groupText()
   banner.group:SetText(text)
   banner:SetHeight(math.max(MIN_HEIGHT, BASE_HEIGHT + LINE_HEIGHT * count))
@@ -130,15 +87,13 @@ end
 function Warning.ShowBanner(title)
   banner = banner or createBanner()
   banner:ClearAllPoints()
-  -- top centre of the screen, under the raid warnings; never anchored to the quest window
-  banner:SetPoint("TOP", UIParent, "TOP", 0, -110)
-  local heading = TITLE_COLOR .. L.BANNER_TITLE .. (title and (" : " .. title) or "") .. "|r"
-  if banner.SetTitle then Try(banner.SetTitle, banner, heading) else banner.titleText:SetText(heading) end
+  banner:SetPoint("TOP", UIParent, "TOP", 0, -110) -- under the raid warnings
+  Try(banner.SetTitle, banner, TITLE_COLOR .. L.BANNER_TITLE .. " : " .. (title or "?") .. "|r")
   banner.text:SetText(L.BANNER_TEXT)
   banner:Show()
   banner.elapsed = 0
   Warning.RefreshGroup()
-  Try(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
+  alertSound()
 end
 
 -- keepPopup: hide only the banner (the confirmation takes its place)
@@ -147,77 +102,12 @@ function Warning.HideBanner(keepPopup)
   if not keepPopup then Try(StaticPopup_Hide, POPUP) end
 end
 
--- /escort look: the geometry of the banner and of the game's bag window, side by side, saved in
--- EscortWarningDB.lookDump (to compare them outside the game).
-local function nameOf(o, f)
-  if o == nil then return "nil" end
-  if o == UIParent then return "UIParent" end
-  for k, v in pairs(f) do if v == o then return "." .. tostring(k) end end
-  if type(f.NineSlice) == "table" then
-    for k, v in pairs(f.NineSlice) do if v == o then return ".NineSlice." .. tostring(k) end end
-  end
-  return tostring(Try(o.GetDebugName, o) or Try(o.GetName, o) or "?")
-end
-
-local function describe(o, f)
-  local parts = {}
-  local w, h = Try(o.GetSize, o)
-  parts[#parts + 1] = ("size %s x %s"):format(tostring(w and math.floor(w + 0.5)), tostring(h and math.floor(h + 0.5)))
-  local level = Try(o.GetFrameLevel, o)
-  if level then parts[#parts + 1] = "level " .. level end
-  local layer, sub = Try(o.GetDrawLayer, o)
-  if layer then parts[#parts + 1] = ("layer %s %s"):format(layer, tostring(sub)) end
-  local atlas = Try(o.GetAtlas, o)
-  local tex = not atlas and Try(o.GetTexture, o)
-  if atlas or tex then parts[#parts + 1] = "img " .. tostring(atlas or tex) end
-  if Try(o.IsShown, o) == false then parts[#parts + 1] = "hidden" end
-  for i = 1, (Try(o.GetNumPoints, o) or 0) do
-    local p, rel, rp, x, y = Try(o.GetPoint, o, i)
-    parts[#parts + 1] = ("%s>%s %s %s,%s"):format(tostring(p), nameOf(rel, f), tostring(rp),
-      tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)))
-  end
-  return table.concat(parts, " | ")
-end
-
-function Warning.DumpFrame(f)
-  local lines = { "frame: " .. describe(f, f) }
-  for _, key in ipairs({ "NineSlice", "PortraitContainer", "TitleContainer", "CloseButton", "Bg", "TopTileStreaks" }) do
-    local part = f[key]
-    if type(part) == "table" then lines[#lines + 1] = key .. ": " .. describe(part, f) end
-  end
-  if type(f.NineSlice) == "table" then
-    lines[#lines + 1] = "NineSlice layout: " .. tostring(f.NineSlice.layoutType)
-    for k, v in pairs(f.NineSlice) do
-      if type(v) == "table" and v.GetObjectType and Try(v.GetObjectType, v) == "Texture" then
-        lines[#lines + 1] = "  " .. tostring(k) .. ": " .. describe(v, f)
-      end
-    end
-  end
-  local pc = f.PortraitContainer
-  if type(pc) == "table" and pc.portrait then lines[#lines + 1] = "portrait: " .. describe(pc.portrait, f) end
-  table.sort(lines, function(a, b) return a < b end)
-  return lines
-end
-
-function Warning.DumpLook()
-  local dump = {}
-  if banner then dump.banner = Warning.DumpFrame(banner) end
-  local bag = _G.ContainerFrameCombinedBags or _G.ContainerFrame1
-  if type(bag) == "table" then dump.bag = Warning.DumpFrame(bag) end
-  return dump
-end
-
-function Warning.Look()
-  return banner and banner.look or {}
-end
-
 function Warning.BannerShown()
   return banner ~= nil and banner:IsShown()
 end
 
--- onAccept runs when the player clicks Start, onCancel on Not yet or Escape.
--- The banner gives way to the popup, which repeats its warning and the group check; whatever
--- the answer, the banner does not come back for this quest.
+-- onAccept runs on Start, onCancel on Not yet or Escape. The banner gives way to the popup, which
+-- repeats its warning and the group check, and does not come back whatever the answer.
 function Warning.Confirm(title, onAccept, onCancel)
   Warning.HideBanner(true)
   StaticPopupDialogs[POPUP] = {
@@ -232,8 +122,7 @@ function Warning.Confirm(title, onAccept, onCancel)
     showAlert = true,
     preferredIndex = 3,
   }
-  local text = L.CONFIRM:format("|cffffd200" .. (title or "?") .. "|r", groupText())
-  StaticPopup_Show(POPUP, text)
+  StaticPopup_Show(POPUP, L.CONFIRM:format("|cffffd200" .. (title or "?") .. "|r", (groupText())))
 end
 
 -- A group member started an escort (QUEST_ACCEPT_CONFIRM): the game shows its own popup to join,
@@ -241,6 +130,6 @@ end
 function Warning.PartyStarted(who, title)
   local msg = L.PARTY_STARTED:format(who or "?", title or "?")
   Try(RaidNotice_AddMessage, _G.RaidWarningFrame, msg, _G.ChatTypeInfo and _G.ChatTypeInfo.RAID_WARNING)
-  Try(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
+  alertSound()
   ns.Print(msg)
 end

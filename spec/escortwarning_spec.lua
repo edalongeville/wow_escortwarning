@@ -131,69 +131,43 @@ describe("quest window", function()
 end)
 
 describe("group member starts an escort", function()
-  it("alerts without learning anything", function()
-    local ns = H.load({ quest = { id = 9, title = "Une évasion", objectives = "Aidez-le." },
-      db = { learned = { ["Une évasion"] = true } } })
-    assert.is_nil(EscortWarningDB.learned) -- old saved data dropped
+  it("alerts with a raid warning", function()
+    local ns = H.load()
     H.fire("QUEST_ACCEPT_CONFIRM", "Laure", "Une évasion")
     assert.are.equal(1, #H.notices)
     assert.truthy(H.notices[1]:find("Laure", 1, true))
-    H.fire("QUEST_DETAIL")
     assert.is_false(ns.Warning.BannerShown())
   end)
 end)
 
-describe("portrait", function()
-  it("uses the warning sign as the portrait image", function()
-    local ns = H.load()
-    local f = H.newFrame("Frame")
-    local asset
-    f.SetPortraitToAsset = function(_, a) asset = a end
-    ns.Warning.DressPortrait(f)
-    assert.truthy(asset:find("AlertNew", 1, true))
+describe("banner look", function()
+  local ESCORT = { title = "T", objectives = "Escortez X." }
+
+  it("is a portrait frame with the warning sign as portrait and the quest in the title bar", function()
+    H.load({ quest = ESCORT })
+    H.fire("QUEST_DETAIL")
+    local f = _G.EscortWarningBanner
+    assert.truthy(f._portrait:find("AlertNew", 1, true))
+    assert.truthy(f._title:find("Escort quest : T", 1, true))
+    assert.is_true(f._h >= 120)
   end)
 
-  it("does nothing without a portrait", function()
-    local ns = H.load()
-    ns.Warning.DressPortrait(H.newFrame("Frame"))
-  end)
-end)
-
-describe("look", function()
-  it("never makes the banner shorter than the portrait corner needs", function()
-    H.load()
-    H.slash("test")
-    assert.is_true(_G.EscortWarningBanner._h >= 120)
-    assert.truthy(H.printed[#H.printed]:find("v?", 1, true))
-  end)
-end)
-
-describe("outline corners", function()
   it("draws the top corners (the portrait ring) above the bottom ones", function()
-    local ns = H.load()
-    local f = H.newFrame("Frame")
-    local layers = {}
-    f.NineSlice = {}
-    for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner" }) do
-      f.NineSlice[k] = { SetDrawLayer = function(_, layer, sub) layers[k] = layer .. sub end }
-    end
-    ns.Warning.LayerCorners(f)
-    assert.are.same({ TopLeftCorner = "OVERLAY2", TopRightCorner = "OVERLAY2",
-      BottomLeftCorner = "OVERLAY1", BottomRightCorner = "OVERLAY1" }, layers)
+    H.load({ quest = ESCORT })
+    H.fire("QUEST_DETAIL")
+    local outline = _G.EscortWarningBanner.NineSlice
+    assert.are.equal("OVERLAY2", outline.TopLeftCorner._layer)
+    assert.are.equal("OVERLAY2", outline.TopRightCorner._layer)
+    assert.are.equal("OVERLAY1", outline.BottomLeftCorner._layer)
+    assert.are.equal("OVERLAY1", outline.BottomRightCorner._layer)
   end)
-end)
 
-describe("/escort look", function()
-  it("saves the banner's and the bag window's geometry", function()
-    local ns = H.load()
-    _G.ContainerFrame1 = H.newFrame("Frame", "ContainerFrame1")
-    H.slash("look")
-    assert.is_true(ns.Warning.BannerShown())
-    local dump = EscortWarningDB.lookDump
-    assert.truthy(dump.banner[1])
-    assert.truthy(dump.bag[1])
-    assert.truthy(H.printed[#H.printed]:find("SavedVariables", 1, true))
-    _G.ContainerFrame1 = nil
+  it("closes with its close button", function()
+    local ns = H.load({ quest = ESCORT })
+    H.fire("QUEST_DETAIL")
+    local close = _G.EscortWarningBanner.CloseButton
+    close._scripts.OnClick(close)
+    assert.is_false(ns.Warning.BannerShown())
   end)
 end)
 
@@ -208,6 +182,7 @@ describe("/escort test", function()
   it("shows the warning without accepting anything", function()
     local ns = H.load()
     H.slash("test")
+    assert.truthy(H.printed[1]:find("v?", 1, true))
     assert.is_true(ns.Warning.BannerShown())
     assert.are.equal(0, #H.popups)
     assert.are.equal(3, H.timers[1].delay)
@@ -227,16 +202,8 @@ describe("/escort test", function()
     assert.is_false(ns.Warning.BannerShown())
   end)
 
-  it("closes the banner with its close button", function()
-    local ns = H.load({ quest = { id = 1, title = "T", objectives = "Escortez X." } })
-    H.fire("QUEST_DETAIL")
-    local close = _G.EscortWarningBanner.close
-    close._scripts.OnClick(close)
-    assert.is_false(ns.Warning.BannerShown())
-  end)
-
   it("hides the banner when the popup opens, and keeps it hidden after Not yet", function()
-    local ns = H.load({ quest = { id = 1, title = "T", objectives = "Escortez X." } })
+    local ns = H.load({ quest = { title = "T", objectives = "Escortez X." } })
     H.fire("QUEST_DETAIL")
     H.clickAccept()
     assert.is_false(ns.Warning.BannerShown())

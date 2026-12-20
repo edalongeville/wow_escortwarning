@@ -6,8 +6,7 @@ local M = {}
 M.noop = function() end
 local NOOP = {}
 for _, name in ipairs({
-  "SetFrameStrata", "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "SetJustifyH",
-  "SetTextColor", "SetVertexColor", "SetAlpha", "SetAllPoints",
+  "SetFrameStrata", "SetJustifyH", "SetAlpha",
 }) do NOOP[name] = true end
 
 local FrameMethods = {}
@@ -24,6 +23,22 @@ local function newFrame(kind, name, parent)
 end
 M.newFrame = newFrame
 
+-- PortraitFrameTemplate: the parts the banner uses (title bar, portrait, close button, background,
+-- outline corners), with what they were given recorded on the frame.
+local function portraitFrame(f)
+  f.SetTitle = function(self, t) self._title = t end
+  f.SetPortraitToAsset = function(self, a) self._portrait = a end
+  f.CloseButton = newFrame("Button", nil, f)
+  f.Bg = newFrame("Texture", nil, f)
+  f.NineSlice = newFrame("Frame", nil, f)
+  for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner" }) do
+    local piece = newFrame("Texture", nil, f.NineSlice)
+    piece.SetDrawLayer = function(self, layer, sub) self._layer = layer .. sub end
+    f.NineSlice[k] = piece
+  end
+  return f
+end
+
 function FrameMethods.SetScript(self, n, fn) self._scripts[n] = fn end
 function FrameMethods.GetScript(self, n) return self._scripts[n] end
 function FrameMethods.RegisterEvent(self, e) M.events[e] = self end
@@ -34,16 +49,13 @@ function FrameMethods.SetSize(self, w, h) self._w, self._h = w, h end
 function FrameMethods.SetHeight(self, h) self._h = h end
 function FrameMethods.SetPoint(self, ...) self._points[#self._points + 1] = { ... } end
 function FrameMethods.ClearAllPoints(self) self._points = {} end
-function FrameMethods.SetFrameLevel(self, l) self._level = l end
-function FrameMethods.GetFrameLevel(self) return self._level or 1 end
 function FrameMethods.SetText(self, t) self._text = t end
-function FrameMethods.SetTexture(self, t) self._texture = t end
 function FrameMethods.GetText(self) return self._text end
 function FrameMethods.CreateTexture(self) return newFrame("Texture", nil, self) end
 function FrameMethods.CreateFontString(self) return newFrame("FontString", nil, self) end
 
 -- opts.units: { [unit] = { name, dead, offline, inRange, hp, hpMax, mana, manaMax, powerType } }
--- opts.quest: { id, title, objectives }
+-- opts.quest: { title, objectives }
 function M.load(opts)
   opts = opts or {}
   M.events, M.printed, M.popups, M.sounds, M.notices, M.accepted = {}, {}, {}, {}, {}, 0
@@ -59,13 +71,16 @@ function M.load(opts)
   _G.QuestFrame = newFrame("Frame", "QuestFrame")
   _G.QuestFrameAcceptButton = newFrame("Button", "QuestFrameAcceptButton")
   _G.QuestFrameAcceptButton:SetScript("OnClick", function() _G.AcceptQuest() end)
-  _G.BackdropTemplateMixin = {}
   _G.SOUNDKIT = { RAID_WARNING = 8959 }
   _G.RaidWarningFrame = {}
   _G.ChatTypeInfo = { RAID_WARNING = {} }
 
   _G.GetLocale = function() return opts.locale or "enUS" end
-  _G.CreateFrame = function(kind, name, parent) return newFrame(kind, name, parent) end
+  _G.CreateFrame = function(kind, name, parent, template)
+    local f = newFrame(kind, name, parent)
+    if template == "PortraitFrameTemplate" then portraitFrame(f) end
+    return f
+  end
   _G.print = function(...) M.printed[#M.printed + 1] = table.concat({ tostringAll(...) }, " ") end
   _G.PlaySound = function(id) M.sounds[#M.sounds + 1] = id end
   _G.RaidNotice_AddMessage = function(_, msg) M.notices[#M.notices + 1] = msg end
@@ -76,7 +91,6 @@ function M.load(opts)
   M.timers = {}
   _G.C_Timer = { After = function(delay, fn) M.timers[#M.timers + 1] = { delay = delay, fn = fn } end }
   _G.AcceptQuest = function() M.accepted = M.accepted + 1 end
-  _G.GetQuestID = function() return M.quest.id end
   _G.GetTitleText = function() return M.quest.title end
   _G.GetObjectiveText = function() return M.quest.objectives end
   _G.IsInRaid = function() return M.raid end

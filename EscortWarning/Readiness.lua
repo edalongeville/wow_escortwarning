@@ -1,5 +1,5 @@
 -- Group readiness for an escort: who is dead, offline, too far, low on health or mana.
--- Summarize() takes plain tables (no game API) and is tested in spec/readiness_spec.lua;
+-- Summarize() takes plain tables (no game API) and is tested in spec/escortwarning_spec.lua;
 -- Collect() reads them from the game.
 local _, ns = ...
 local L = ns.L
@@ -44,8 +44,7 @@ local Read = ns.Read
 -- nil when either value is unknown (missing API, secret value) or the maximum is 0
 local function ratio(cur, max)
   if type(cur) ~= "number" or type(max) ~= "number" or max <= 0 then return nil end
-  local ok, r = pcall(function() return cur / max end)
-  return ok and r or nil
+  return cur / max
 end
 
 -- Every value is read through Read(): a secret or missing one is simply not checked.
