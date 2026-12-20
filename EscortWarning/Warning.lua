@@ -26,7 +26,7 @@ local banner
 -- The round portrait (v0.1.7): the game stretches a portrait image to fill the circle, which
 -- crops the warning sign. So the circle gets a plain dark disc, and the whole sign is drawn on
 -- top of it, smaller, in its centre.
-local SIGN_SIZE = 36
+local SIGN_SIZE, SIGN_X, SIGN_Y = 36, -4, 2
 local function portraitTexture(f)
   local pc = f.PortraitContainer
   if type(pc) == "table" and pc.portrait then return pc.portrait, pc end
@@ -58,8 +58,9 @@ function Warning.DressPortrait(f)
   local sign = layer:CreateTexture(nil, "OVERLAY", nil, 7)
   sign:SetTexture(ALERT)
   sign:SetSize(SIGN_SIZE, SIGN_SIZE)
-  -- slightly below the portrait's centre: the ring's opening sits lower than the texture's middle
-  sign:SetPoint("CENTER", portrait, "CENTER", 1, -2)
+  -- measured on a Forever screenshot (v0.1.13 at 1,-2): the sign sat 5 px right of and 2-3 px
+  -- below the disc's centre (the image has more empty margin on its left). Offset to cancel it.
+  sign:SetPoint("CENTER", portrait, "CENTER", SIGN_X, SIGN_Y)
   f.sign, f.signLayer = sign, layer
 end
 
