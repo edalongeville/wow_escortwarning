@@ -1,6 +1,7 @@
 -- Options page in the game's Settings panel (Options -> AddOns -> EscortWarning), also opened by
 -- /escort. Built like WhoRolled's: a canvas category with plain widgets.
 --   EscortWarning <version>
+--   What the addon does (two lines, in the client's language)
 --   [x] Ask for confirmation after clicking Accept
 --   Escort quest detection
 --     French:  <escort, accompagn, protég>  [Default]
@@ -51,7 +52,10 @@ local function build()
   end
 
   label(ADDON .. " " .. Options.Version(), 16, "GameFontNormalLarge")
-  y = y - 34
+  y = y - 26
+  local intro = label(L.OPT_INTRO, 16)
+  intro:SetWidth(560)
+  y = y - 40 -- two lines
 
   local confirm = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
   confirm:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, y)

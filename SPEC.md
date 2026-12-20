@@ -34,7 +34,7 @@ Why words only:
 
 A page in the game's Settings panel (Options → AddOns → EscortWarning), also opened by `/escort`. Built like WhoRolled's (a canvas category with plain widgets), saved account-wide in `EscortWarningDB`:
 
-- **EscortWarning <version>** at the top.
+- **EscortWarning <version>** at the top, then what the addon does, in the client's language (French on a French client, English otherwise): "Vous prévient avant d'accepter une quête d'escorte, où le PNJ part tout de suite et où la quête échoue s'il meurt. Pratique pour ne pas lancer la quête par erreur sans vos amis."
 - **Ask for confirmation after clicking Accept on an escort quest** (*Demander confirmation…*): a checkbox, on by default (`confirm`).
 - **Escort quest detection** (*Détection des quêtes d'escorte*), with a short explanation, then one line per language: **Français**, **Anglais**, each with its words in a text box, separated by commas, and a **Par défaut** button.
   - A box is filled again each time it shows, with the cursor at the start (filled while the page was hidden, it showed empty: v0.2.0).

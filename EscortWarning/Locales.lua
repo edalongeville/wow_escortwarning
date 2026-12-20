@@ -20,6 +20,8 @@ local base = {
   LOW_MANA = "%d%% mana",
   PARTY_STARTED = "%s started the escort %s: accept the game's popup to join.",
   HELP = "/escort: options\n/escort test: show the warning",
+  OPT_INTRO = "Warns you before you accept an escort quest, where the NPC sets off right away and the "
+    .. "quest fails if they die.\nUseful to prevent accidentally starting the quest without your friends.",
   OPT_CONFIRM = "Ask for confirmation after clicking Accept on an escort quest",
   OPT_DETECTION = "Escort quest detection",
   OPT_DETECTION_HINT = "A quest is an escort when its title or objectives contain one of these words "
@@ -48,6 +50,8 @@ local frFR = {
   LOW_MANA = "%d %% de mana",
   PARTY_STARTED = "%s a lancé l'escorte %s : acceptez la fenêtre du jeu pour la rejoindre.",
   HELP = "/escort : options\n/escort test : affiche l'avertissement",
+  OPT_INTRO = "Vous prévient avant d'accepter une quête d'escorte, où le PNJ part tout de suite et où la "
+    .. "quête échoue s'il meurt.\nPratique pour ne pas lancer la quête par erreur sans vos amis.",
   OPT_CONFIRM = "Demander confirmation après avoir cliqué sur Accepter une quête d'escorte",
   OPT_DETECTION = "Détection des quêtes d'escorte",
   OPT_DETECTION_HINT = "Une quête est une escorte quand son titre ou ses objectifs contiennent l'un de ces mots "
