@@ -143,6 +143,28 @@ describe("group member starts an escort", function()
   end)
 end)
 
+describe("portrait", function()
+  it("puts the whole warning sign over a dark disc in the round portrait", function()
+    local ns = H.load()
+    local f = H.newFrame("Frame")
+    f.PortraitContainer = H.newFrame("Frame")
+    f.PortraitContainer.portrait = f.PortraitContainer:CreateTexture()
+    local asset
+    f.SetPortraitToAsset = function(_, a) asset = a end
+    ns.Warning.DressPortrait(f)
+    assert.truthy(asset:find("WHITE8X8", 1, true))
+    assert.truthy(f.sign._texture:find("AlertNew", 1, true))
+    assert.are.equal(34, f.sign._w)
+  end)
+
+  it("does nothing without a portrait", function()
+    local ns = H.load()
+    local f = H.newFrame("Frame")
+    ns.Warning.DressPortrait(f)
+    assert.is_nil(f.sign)
+  end)
+end)
+
 describe("French client", function()
   it("uses the French strings", function()
     local ns = H.load({ locale = "frFR" })

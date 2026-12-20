@@ -17,17 +17,42 @@ local TITLE_COLOR = "|cffff4a30"
 
 local banner
 
+-- The round portrait (v0.1.7): the game stretches a portrait image to fill the circle, which
+-- crops the warning sign. So the circle gets a plain dark disc, and the whole sign is drawn on
+-- top of it, smaller, in its centre.
+local SIGN_SIZE = 34
+local function portraitTexture(f)
+  local pc = f.PortraitContainer
+  if type(pc) == "table" and pc.portrait then return pc.portrait, pc end
+  if f.portrait then return f.portrait, f end
+  if f.GetPortrait then return Try(f.GetPortrait, f), f end
+end
+
+function Warning.DressPortrait(f)
+  local portrait, holder = portraitTexture(f)
+  if not portrait then return end
+  -- dark disc: a plain white texture, masked round by the game, tinted near black
+  local plain = "Interface\\Buttons\\WHITE8X8"
+  if f.SetPortraitToAsset then
+    Try(f.SetPortraitToAsset, f, plain)
+  elseif SetPortraitToTexture then
+    Try(SetPortraitToTexture, portrait, plain)
+  end
+  Try(portrait.SetVertexColor, portrait, 0.08, 0.04, 0.02)
+  local sign = holder:CreateTexture(nil, "OVERLAY")
+  sign:SetTexture(ALERT)
+  sign:SetSize(SIGN_SIZE, SIGN_SIZE)
+  sign:SetPoint("CENTER", portrait, "CENTER", 0, 1)
+  f.sign = sign
+end
+
 -- Look (v0.1.6): the game's portrait frame (PortraitFrameTemplate, as ForeverBags uses on
 -- Forever): its border, title bar and close button, with the warning sign in the round portrait.
 -- Falls back to a plain dark red box with the sign at the top left.
 local function newFrame()
   local ok, f = pcall(CreateFrame, "Frame", "EscortWarningBanner", UIParent, "PortraitFrameTemplate")
   if ok and f then
-    if f.SetPortraitToAsset then
-      Try(f.SetPortraitToAsset, f, ALERT)
-    elseif f.portrait and SetPortraitToTexture then
-      Try(SetPortraitToTexture, f.portrait, ALERT)
-    end
+    Warning.DressPortrait(f)
     f.look = "portrait"
     return f, 62, -30
   end
