@@ -69,6 +69,8 @@ function M.load(opts)
     M.popups[#M.popups + 1] = { name = name, text = text, dialog = _G.StaticPopupDialogs[name] }
   end
   _G.StaticPopup_Hide = M.noop
+  M.timers = {}
+  _G.C_Timer = { After = function(delay, fn) M.timers[#M.timers + 1] = { delay = delay, fn = fn } end }
   _G.AcceptQuest = function() M.accepted = M.accepted + 1 end
   _G.GetQuestID = function() return M.quest.id end
   _G.GetTitleText = function() return M.quest.title end
@@ -125,6 +127,12 @@ end
 function M.clickAccept()
   local b = _G.QuestFrameAcceptButton
   b._scripts.OnClick(b, "LeftButton")
+end
+
+function M.runTimers()
+  local t = M.timers
+  M.timers = {}
+  for _, timer in ipairs(t) do timer.fn() end
 end
 
 function M.slash(msg) _G.SlashCmdList.ESCORTWARNING(msg) end

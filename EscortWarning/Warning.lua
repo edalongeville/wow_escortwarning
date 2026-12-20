@@ -94,9 +94,10 @@ function Warning.ShowBanner(title)
   Try(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
 end
 
-function Warning.HideBanner()
+-- keepPopup: hide only the banner (the confirmation takes its place)
+function Warning.HideBanner(keepPopup)
   if banner then banner:Hide() end
-  Try(StaticPopup_Hide, POPUP)
+  if not keepPopup then Try(StaticPopup_Hide, POPUP) end
 end
 
 function Warning.BannerShown()
@@ -104,7 +105,10 @@ function Warning.BannerShown()
 end
 
 -- onAccept runs when the player clicks Start, onCancel on Not yet or Escape.
+-- The banner gives way to the popup, which repeats its warning and the group check; whatever
+-- the answer, the banner does not come back for this quest.
 function Warning.Confirm(title, onAccept, onCancel)
+  Warning.HideBanner(true)
   StaticPopupDialogs[POPUP] = {
     text = "%s",
     button1 = L.START,

@@ -3,6 +3,8 @@ local ADDON, ns = ...
 local L = ns.L
 local Try = ns.Try
 
+local TEST_DELAY = 3 -- seconds between the test banner and its popup
+
 local DEFAULTS = {
   confirm = true, -- ask before accepting; off = the banner only
   marked = {},    -- [questID] = true (escort) | false (not an escort), from /escort mark | unmark
@@ -127,7 +129,11 @@ local commands = {
       state.current = nil
       ns.Warning.HideBanner()
     end
-    ns.Warning.Confirm(L.TEST_TITLE, done, done)
+    -- like a real escort: the banner first, then the popup a moment later (as when clicking Accept)
+    local ask = function()
+      if state.current and state.current.test then ns.Warning.Confirm(L.TEST_TITLE, done, done) end
+    end
+    if not Try(function() C_Timer.After(TEST_DELAY, ask) return true end) then ask() end
   end,
 }
 
