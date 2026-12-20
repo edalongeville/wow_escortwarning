@@ -143,16 +143,54 @@ describe("group member starts an escort", function()
   end)
 end)
 
-describe("badge", function()
-  it("draws the round badge with the whole warning sign at the top left corner", function()
+describe("portrait", function()
+  it("puts the whole warning sign over a dark disc in the round portrait", function()
     local ns = H.load()
-    H.slash("test")
-    local f = _G.EscortWarningBanner
+    local f = H.newFrame("Frame")
+    f.PortraitContainer = H.newFrame("Frame")
+    f.PortraitContainer.portrait = f.PortraitContainer:CreateTexture()
+    local asset
+    f.SetPortraitToAsset = function(_, a) asset = a end
+    ns.Warning.DressPortrait(f)
+    assert.truthy(asset:find("WHITE8X8", 1, true))
     assert.truthy(f.sign._texture:find("AlertNew", 1, true))
-    assert.are.equal(30, f.sign._w)
-    assert.are.same({ "TOPLEFT", f, "TOPLEFT", -16, 16 }, f.badge._points[1])
-    assert.truthy(f.titleText._text:find("Escort quest", 1, true))
-    assert.is_true(ns.Warning.BannerShown())
+    assert.are.equal(34, f.sign._w)
+  end)
+
+  it("does nothing without a portrait", function()
+    local ns = H.load()
+    local f = H.newFrame("Frame")
+    ns.Warning.DressPortrait(f)
+    assert.is_nil(f.sign)
+  end)
+end)
+
+describe("look", function()
+  it("copies the bag window's outline layout and background, like ForeverBags", function()
+    local ns = H.load()
+    local applied
+    _G.NineSliceUtil = { ApplyLayoutByName = function(_, name) applied = name end }
+    _G.ContainerFrame1 = H.newFrame("Frame")
+    _G.ContainerFrame1.NineSlice = { layoutType = "BagLayout" }
+    _G.ContainerFrame1.Bg = H.newFrame("Texture")
+    _G.ContainerFrame1.Bg._texture = "bag-bg"
+    _G.ContainerFrame1.Bg.GetObjectType = function() return "Texture" end
+    _G.ContainerFrame1.Bg.GetTexture = function(self) return self._texture end
+    local f = H.newFrame("Frame")
+    f.NineSlice = {}
+    f.Bg = H.newFrame("Texture")
+    local look = ns.Warning.CopyDefaultLook(f)
+    assert.are.equal("BagLayout", applied)
+    assert.are.same({ layout = "BagLayout", background = "Bg" }, look)
+    assert.are.equal("bag-bg", f.Bg._texture)
+    _G.NineSliceUtil, _G.ContainerFrame1 = nil, nil
+  end)
+
+  it("never makes the banner shorter than the portrait corner needs", function()
+    H.load()
+    H.slash("test")
+    assert.is_true(_G.EscortWarningBanner._h >= 120)
+    assert.truthy(H.printed[#H.printed]:find("v?", 1, true))
   end)
 end)
 

@@ -7,7 +7,7 @@ M.noop = function() end
 local NOOP = {}
 for _, name in ipairs({
   "SetFrameStrata", "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "SetJustifyH",
-  "SetTextColor", "SetHeight",
+  "SetTextColor", "SetVertexColor", "SetAlpha",
 }) do NOOP[name] = true end
 
 local FrameMethods = {}
@@ -31,6 +31,7 @@ function FrameMethods.Show(self) self._shown = true end
 function FrameMethods.Hide(self) self._shown = false end
 function FrameMethods.IsShown(self) return self._shown end
 function FrameMethods.SetSize(self, w, h) self._w, self._h = w, h end
+function FrameMethods.SetHeight(self, h) self._h = h end
 function FrameMethods.SetPoint(self, ...) self._points[#self._points + 1] = { ... } end
 function FrameMethods.ClearAllPoints(self) self._points = {} end
 function FrameMethods.SetFrameLevel(self, l) self._level = l end

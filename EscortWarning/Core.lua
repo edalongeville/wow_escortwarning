@@ -106,8 +106,14 @@ local commands = {
     ns.Print(L.CONFIRM_STATE:format(db().confirm and L.ON or L.OFF))
   end,
   test = function()
+    -- which version is loaded, and how the banner is drawn (to check a new build in game)
+    local version = Try(C_AddOns and C_AddOns.GetAddOnMetadata, ADDON, "Version")
+      or Try(GetAddOnMetadata, ADDON, "Version") or "?"
     state.current, state.confirmed = { title = L.TEST_TITLE, escort = true, test = true }, false
     ns.Warning.ShowBanner(L.TEST_TITLE)
+    local look = ns.Warning.Look()
+    ns.Print(("v%s, %s, layout %s, background %s"):format(version, tostring(look.template),
+      tostring(look.layout), tostring(look.background)))
     -- no quest window to close in a test: either answer ends it
     local done = function()
       state.current = nil
