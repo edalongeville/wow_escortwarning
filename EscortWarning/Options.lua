@@ -1,7 +1,9 @@
 -- Options page in the game's Settings panel (Options -> AddOns -> EscortWarning), also opened by
 -- /escort. Built like WhoRolled's: a canvas category with plain widgets.
 --   EscortWarning <version>
---   What the addon does (two lines, in the client's language)
+--   ----------------- <> -----------------
+--   What the addon does (in the client's language)
+--   ----------------- <> -----------------
 --   [x] Ask for confirmation after clicking Accept
 --   Escort quest detection
 --     French:  <escort, accompagn, protég>  [Default]
@@ -51,11 +53,45 @@ local function build()
     return fs
   end
 
+  -- a thin gold line fading out at both ends, with a small diamond in its middle
+  local WIDTH, GOLD = 560, { 0.85, 0.7, 0.4 }
+  -- gold, from one alpha to the other left to right; a plain line where gradients are missing
+  local function fade(tex, fromAlpha, toAlpha)
+    local r, g, b = GOLD[1], GOLD[2], GOLD[3]
+    tex:SetColorTexture(1, 1, 1, 1)
+    local done = CreateColor and Try(function()
+      tex:SetGradient("HORIZONTAL", CreateColor(r, g, b, fromAlpha), CreateColor(r, g, b, toAlpha))
+      return true
+    end)
+    if not done then tex:SetColorTexture(r, g, b, 0.6) end
+  end
+  local function separator()
+    y = y - 10
+    local half = WIDTH / 2 - 8
+    local left = panel:CreateTexture(nil, "ARTWORK")
+    left:SetSize(half, 1)
+    left:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, y)
+    fade(left, 0, 0.8)
+    local right = panel:CreateTexture(nil, "ARTWORK")
+    right:SetSize(half, 1)
+    right:SetPoint("TOPLEFT", panel, "TOPLEFT", 16 + WIDTH - half, y)
+    fade(right, 0.8, 0)
+    local diamond = panel:CreateTexture(nil, "ARTWORK")
+    diamond:SetSize(6, 6)
+    diamond:SetPoint("CENTER", panel, "TOPLEFT", 16 + WIDTH / 2, y)
+    diamond:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    Try(diamond.SetRotation, diamond, math.pi / 4)
+    y = y - 14
+  end
+
   label(ADDON .. " " .. Options.Version(), 16, "GameFontNormalLarge")
-  y = y - 26
+  y = y - 20
+  separator()
   local intro = label(L.OPT_INTRO, 16)
-  intro:SetWidth(560)
-  y = y - 40 -- two lines
+  intro:SetWidth(WIDTH)
+  -- its real height (two or three lines with the wrap): this page is not the protected quest window
+  y = y - math.max(28, Try(intro.GetStringHeight, intro) or 42)
+  separator()
 
   local confirm = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
   confirm:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, y)
@@ -68,7 +104,7 @@ local function build()
   label(L.OPT_DETECTION, 16, "GameFontNormal")
   y = y - 20
   local hint = label(L.OPT_DETECTION_HINT, 16, "GameFontDisableSmall")
-  hint:SetWidth(560)
+  hint:SetWidth(WIDTH)
   y = y - 48 -- the explanation takes three lines
 
   for _, language in ipairs(Detect.LANGUAGES) do

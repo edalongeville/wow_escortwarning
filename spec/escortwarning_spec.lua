@@ -193,6 +193,12 @@ describe("options page", function()
     assert.are.equal("EscortWarning", H.settings.registered.name)
     assert.truthy(panel._labels["EscortWarning ?"])
     assert.truthy(panel._labels[ns.L.OPT_INTRO])
+    -- two separators: each two fading lines and a diamond turned a quarter
+    local diamonds = 0
+    for _, t in ipairs(panel._textures) do
+      if t._rotation then diamonds = diamonds + 1 end
+    end
+    assert.are.equal(2, diamonds)
     H.slash("")
     assert.are.equal(H.settings.registered, H.settings.opened)
     assert.truthy(ns)

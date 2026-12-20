@@ -55,10 +55,18 @@ function FrameMethods.SetWidth(self, w) self._w = w end
 function FrameMethods.SetChecked(self, v) self._checked = v and true or false end
 function FrameMethods.GetChecked(self) return self._checked end
 function FrameMethods.SetAutoFocus() end
+function FrameMethods.SetColorTexture(self, ...) self._color = { ... } end
+function FrameMethods.SetRotation(self, r) self._rotation = r end
+function FrameMethods.GetStringHeight() return 39 end
 function FrameMethods.SetCursorPosition(self, p) self._cursor = p end
 function FrameMethods.ClearFocus(self) if self._scripts.OnEditFocusLost then self._scripts.OnEditFocusLost(self) end end
 function FrameMethods.HookScript(self, n, fn) self._hooks = self._hooks or {}; self._hooks[n] = fn end
-function FrameMethods.CreateTexture(self) return newFrame("Texture", nil, self) end
+function FrameMethods.CreateTexture(self)
+  local t = newFrame("Texture", nil, self)
+  self._textures = self._textures or {}
+  table.insert(self._textures, t)
+  return t
+end
 -- font strings record their text on their parent, so a test can find a label by its text
 function FrameMethods.CreateFontString(self)
   local fs = newFrame("FontString", nil, self)
