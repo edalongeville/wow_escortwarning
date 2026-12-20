@@ -154,7 +154,7 @@ describe("portrait", function()
     ns.Warning.DressPortrait(f)
     assert.truthy(asset:find("WHITE8X8", 1, true))
     assert.truthy(f.sign._texture:find("AlertNew", 1, true))
-    assert.are.equal(34, f.sign._w)
+    assert.are.equal(36, f.sign._w)
     -- in its own frame, above the template's parts
     assert.are.equal(6, f.signLayer._level)
   end)
@@ -171,8 +171,23 @@ describe("look", function()
   it("never makes the banner shorter than the portrait corner needs", function()
     H.load()
     H.slash("test")
-    assert.is_true(_G.EscortWarningBanner._h >= 176)
+    assert.is_true(_G.EscortWarningBanner._h >= 120)
     assert.truthy(H.printed[#H.printed]:find("v?", 1, true))
+  end)
+end)
+
+describe("outline corners", function()
+  it("draws the top corners (the portrait ring) above the bottom ones", function()
+    local ns = H.load()
+    local f = H.newFrame("Frame")
+    local layers = {}
+    f.NineSlice = {}
+    for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner" }) do
+      f.NineSlice[k] = { SetDrawLayer = function(_, layer, sub) layers[k] = layer .. sub end }
+    end
+    ns.Warning.LayerCorners(f)
+    assert.are.same({ TopLeftCorner = "OVERLAY2", TopRightCorner = "OVERLAY2",
+      BottomLeftCorner = "OVERLAY1", BottomRightCorner = "OVERLAY1" }, layers)
   end)
 end)
 

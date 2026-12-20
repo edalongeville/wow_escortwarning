@@ -13,9 +13,10 @@ local REFRESH = 1 -- seconds between two readiness updates while the banner is s
 local WIDTH, BASE_HEIGHT, LINE_HEIGHT = 400, 72, 13
 -- The template's outline corners are tall (measured on Forever with /escort look): top left (the
 -- portrait ring) 95 px from 16 above the top, bottom left 100 px from 8 below the bottom, so they
--- need 79 + 92 = 171 px. Shorter, the bottom left corner is drawn over the ring and the left edge
--- vanishes (v0.1.9-0.1.11 were 120 px).
-local MIN_HEIGHT = 176
+-- overlap below 171 px. They are all on the same draw layer, and the bottom corner was drawn over
+-- the ring (v0.1.9-0.1.11). LayerCorners() puts the top corners above the bottom ones, so the
+-- banner can stay short (v0.1.13; 0.1.12 was 176 px high instead).
+local MIN_HEIGHT = 120
 local POPUP = "ESCORTWARNING_CONFIRM"
 local ALERT = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
 local TITLE_COLOR = "|cffff4a30"
@@ -25,7 +26,7 @@ local banner
 -- The round portrait (v0.1.7): the game stretches a portrait image to fill the circle, which
 -- crops the warning sign. So the circle gets a plain dark disc, and the whole sign is drawn on
 -- top of it, smaller, in its centre.
-local SIGN_SIZE = 34
+local SIGN_SIZE = 36
 local function portraitTexture(f)
   local pc = f.PortraitContainer
   if type(pc) == "table" and pc.portrait then return pc.portrait, pc end
@@ -57,17 +58,28 @@ function Warning.DressPortrait(f)
   local sign = layer:CreateTexture(nil, "OVERLAY", nil, 7)
   sign:SetTexture(ALERT)
   sign:SetSize(SIGN_SIZE, SIGN_SIZE)
-  sign:SetPoint("CENTER", portrait, "CENTER", 0, 1)
+  -- slightly below the portrait's centre: the ring's opening sits lower than the texture's middle
+  sign:SetPoint("CENTER", portrait, "CENTER", 1, -2)
   f.sign, f.signLayer = sign, layer
 end
 
 -- Look: the game's portrait frame (PortraitFrameTemplate), as ForeverBags' window: its border,
 -- title bar and close button, the warning sign in the round portrait. Falls back to a plain dark
 -- red box with the sign at the top left.
+function Warning.LayerCorners(f)
+  local ns9 = f.NineSlice
+  if type(ns9) ~= "table" then return end
+  for key, sub in pairs({ TopLeftCorner = 2, TopRightCorner = 2, BottomLeftCorner = 1, BottomRightCorner = 1 }) do
+    local piece = ns9[key]
+    if type(piece) == "table" and piece.SetDrawLayer then Try(piece.SetDrawLayer, piece, "OVERLAY", sub) end
+  end
+end
+
 local function newFrame()
   local ok, f = pcall(CreateFrame, "Frame", "EscortWarningBanner", UIParent, "PortraitFrameTemplate")
   if ok and f then
     if type(f.Bg) == "table" and f.Bg.SetAlpha then f.Bg:SetAlpha(0.9) end
+    Warning.LayerCorners(f)
     Warning.DressPortrait(f)
     f.look = { template = "PortraitFrameTemplate" }
     return f, 62, -30
